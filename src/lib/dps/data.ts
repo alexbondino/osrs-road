@@ -58,6 +58,7 @@ export interface Spell {
   image: string;
   max_hit: number;
   element: string | null;
+  spellbook: 'standard' | 'ancient' | 'arceuus';
 }
 
 export interface GameData {
@@ -92,7 +93,11 @@ export function loadGameData() {
     .then(([items, monsters, spells]) => ({
       // Las salamandras tienen estilos propios que aún no se calculan
       items: items.filter(
-        i => !HIDDEN_VERSIONS.includes(i.version) && i.category !== 'Salamander'
+        i =>
+          !HIDDEN_VERSIONS.includes(i.version) &&
+          i.category !== 'Salamander' &&
+          // Los dardos se cargan en su propia casilla
+          !(i.version === 'Empty' && /blowpipe/i.test(i.name))
       ),
       monsters,
       spells: spells.filter(s => s.max_hit > 0 || s.name === 'Magic Dart'),

@@ -13,13 +13,19 @@ export interface CombatStyle {
   name: string;
   type: AttackType;
   stance: Stance;
+  // Solo si el estilo cambia la velocidad del arma
+  speed?: number;
 }
 
-const style = (name: string, type: AttackType, stance: Stance) => ({
-  name,
-  type,
-  stance,
-});
+export interface WeaponStyle extends CombatStyle {
+  icon: string;
+}
+
+const style = (
+  name: string,
+  type: AttackType,
+  stance: Stance
+): CombatStyle => ({ name, type, stance });
 
 const ranged = (a: string, b: string, c: string) => [
   style(a, 'ranged', 'Accurate'),
@@ -102,7 +108,27 @@ const MELEE: Record<string, CombatStyle[]> = {
     style('Spike', 'stab', 'Controlled'),
     style('Block', 'crush', 'Defensive'),
   ],
-  Bludgeon: [style('Pummel', 'crush', 'Aggressive')],
+  Bludgeon: [
+    style('Pound', 'crush', 'Aggressive'),
+    style('Pummel', 'crush', 'Aggressive'),
+    style('Smash', 'crush', 'Aggressive'),
+  ],
+  Flail: [
+    style('Chop', 'slash', 'Accurate'),
+    style('Slash', 'slash', 'Aggressive'),
+    style('Block', 'slash', 'Defensive'),
+  ],
+  'Multi-Melee': [
+    style('Poke', 'stab', 'Accurate'),
+    style('Slash', 'slash', 'Aggressive'),
+    style('Pound', 'crush', 'Aggressive'),
+    style('Block', 'slash', 'Defensive'),
+  ],
+  'Extending Chain Mace': [
+    style('Thrust', 'crush', 'Accurate'),
+    style('Thrust', 'crush', 'Aggressive'),
+    { ...style('Smash', 'crush', 'Aggressive'), speed: 3 },
+  ],
   Bulwark: [style('Pummel', 'crush', 'Accurate')],
   Partisan: [
     style('Stab', 'stab', 'Accurate'),
@@ -127,22 +153,34 @@ const MELEE: Record<string, CombatStyle[]> = {
   ],
 };
 
-export function stylesFor(category = 'Unarmed'): CombatStyle[] {
+// Íconos de la pestaña de combate del juego
+const withIcon = (category: string, s: CombatStyle): WeaponStyle => {
+  // La maza extensible repite nombres: el ícono distingue la postura
+  const stance = category === 'Extending Chain Mace' ? `, ${s.stance}` : '';
+  const file = `${category}, ${s.name}${stance}`.toLowerCase();
+  return { ...s, icon: `CombatStyles (${file}).png` };
+};
+
+export function stylesFor(category = 'Unarmed'): WeaponStyle[] {
+  const icons = (name: string, styles: CombatStyle[]) =>
+    styles.map(s => withIcon(name, s));
   // Bastones con hechizo propio
   if (category.startsWith('Powered')) {
-    return [
+    return icons(category, [
       style('Accurate', 'magic', 'Accurate'),
       style('Longrange', 'magic', 'Longrange'),
-    ];
+    ]);
   }
   if (category === 'Bow' || category === 'Crossbow' || category === 'Thrown') {
-    return ranged('Accurate', 'Rapid', 'Longrange');
+    return icons(category, ranged('Accurate', 'Rapid', 'Longrange'));
   }
   if (category === 'Chinchompas') {
-    return ranged('Short fuse', 'Medium fuse', 'Long fuse');
+    return icons(category, ranged('Short fuse', 'Medium fuse', 'Long fuse'));
   }
+  const known = category in MELEE ? category : 'Unarmed';
+  const spell = category === 'Bladed Staff' ? category : 'Staff';
   return [
-    ...(MELEE[category] ?? MELEE.Unarmed),
-    style('Spell', 'magic', 'Spell'),
+    ...icons(known, MELEE[known]),
+    withIcon(spell, style('Spell', 'magic', 'Spell')),
   ];
 }

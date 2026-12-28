@@ -1,4 +1,5 @@
 // Fórmulas de combate de OSRS (mismo orden de redondeos que el wiki)
+import { ammoProblem, isBlowpipe, usesAmmo } from './ammo';
 import type { Item, Monster, Slot, Spell } from './data';
 import type { CombatStyle } from './styles';
 
@@ -77,25 +78,91 @@ export function togglePrayer(active: string[], name: string) {
   return [...compatible.map(p => p.name), name];
 }
 
-// [porcentaje, suma fija] sobre el nivel
-export const POTIONS = {
-  melee: {
-    None: [0, 0],
-    'Super combat': [15, 5],
-    'Overload (+)': [16, 6],
-  },
-  ranged: {
-    None: [0, 0],
-    'Ranging potion': [10, 4],
-    'Overload (+)': [16, 6],
-  },
-  magic: {
-    None: [0, 0],
-    'Imbued heart': [10, 1],
-    'Saturated heart': [10, 4],
-    'Overload (+)': [16, 6],
-  },
-};
+export interface Potion {
+  name: string;
+  image: string;
+  column: CombatKind | 'all';
+  // [porcentaje, suma fija] sobre el nivel
+  boosts: Partial<Record<keyof Levels, [number, number]>>;
+}
+
+const potion = (
+  name: string,
+  image: string,
+  column: Potion['column'],
+  boosts: Potion['boosts']
+) => ({ name, image: `${image}.png`, column, boosts });
+
+const allStats = (percent: number, flat: number): Potion['boosts'] => ({
+  attack: [percent, flat],
+  strength: [percent, flat],
+  ranged: [percent, flat],
+  magic: [percent, flat],
+});
+
+// De menor a mayor; en melee, fuerza antes que ataque
+export const POTIONS: Potion[] = [
+  potion('Magic potion', 'Magic potion(4)', 'magic', { magic: [0, 4] }),
+  potion('Ancient brew', 'Ancient brew(4)', 'magic', { magic: [5, 2] }),
+  potion('Imbued heart', 'Imbued heart', 'magic', { magic: [10, 1] }),
+  potion('Forgotten brew', 'Forgotten brew(4)', 'magic', { magic: [8, 3] }),
+  potion('Saturated heart', 'Saturated heart', 'magic', { magic: [10, 4] }),
+  potion('Ranging potion', 'Ranging potion(4)', 'ranged', { ranged: [10, 4] }),
+  potion('Armadyl brew', 'Armadyl brew(4)', 'ranged', { ranged: [10, 4] }),
+  potion('Strength potion', 'Strength potion(4)', 'melee', {
+    strength: [10, 3],
+  }),
+  potion('Attack potion', 'Attack potion(4)', 'melee', { attack: [10, 3] }),
+  potion('Super strength', 'Super strength(4)', 'melee', {
+    strength: [15, 5],
+  }),
+  potion('Super attack', 'Super attack(4)', 'melee', { attack: [15, 5] }),
+  potion('Combat potion', 'Combat potion(4)', 'melee', {
+    attack: [10, 3],
+    strength: [10, 3],
+  }),
+  potion('Zamorak brew', 'Zamorak brew(4)', 'melee', {
+    attack: [20, 2],
+    strength: [12, 2],
+  }),
+  potion('Super combat', 'Super combat potion(4)', 'melee', {
+    attack: [15, 5],
+    strength: [15, 5],
+  }),
+  potion('Overload (+)', 'Overload (+)(4)', 'all', allStats(16, 6)),
+  potion('Smelling salts', 'Smelling salts (2)', 'all', allStats(16, 11)),
+];
+
+// Dos pociones que suben la misma habilidad no se suman: queda la última
+export function togglePotion(active: string[], name: string) {
+  if (active.includes(name)) return active.filter(other => other !== name);
+  const skills = Object.keys(POTIONS.find(p => p.name === name)!.boosts);
+  const compatible = POTIONS.filter(
+    p => active.includes(p.name) && !skills.some(skill => skill in p.boosts)
+  );
+  return [...compatible.map(p => p.name), name];
+}
+
+export interface Thrall {
+  name: string;
+  level: number;
+  maxHit: number;
+}
+
+// Nivel de Magic requerido y golpe máximo de cada categoría
+export const THRALLS: Thrall[] = (
+  [
+    ['Lesser', 38, 1],
+    ['Superior', 57, 2],
+    ['Greater', 76, 3],
+  ] as const
+).flatMap(([tier, level, maxHit]) =>
+  ['Ghost', 'Skeleton', 'Zombie'].map(kind => ({
+    name: `Resurrect ${tier} ${kind}`,
+    level,
+    maxHit,
+  }))
+);
 
 export const kindOf = (style: CombatStyle): CombatKind =>
   style.type === 'ranged' || style.type === 'magic' ? style.type : 'melee';
@@ -107,8 +174,9 @@ export interface Input {
   spell: Spell | null;
   dart: Item | null;
   prayers: string[];
-  potion: string;
+  potions: string[];
   onTask: boolean;
+  thrall: Thrall | null;
   monster: Monster;
 }
 
@@ -116,7 +184,9 @@ export interface Result {
   // Un número por golpe (la guadaña pega varias veces)
   maxHits: number[];
   accuracy: number;
+  // Incluye al thrall
   dps: number;
+  thrallDps: number;
   timeToKill: number | null;
   speed: number;
   attackRoll: number;
@@ -125,16 +195,6 @@ export interface Result {
 
 const scale = (value: number, num: number, den: number) =>
   Math.floor((value * num) / den);
-
-export const usesAmmo = (weapon?: Item) =>
-  !weapon ||
-  !(
-    weapon.category === 'Thrown' ||
-    weapon.category === 'Chinchompas' ||
-    /faerdhinen|crystal bow|craw's bow|webweaver/i.test(weapon.name)
-  );
-
-export const isBlowpipe = (weapon?: Item) => /blowpipe/i.test(weapon?.name ?? '');
 
 function hitChance(attack: number, defence: number) {
   return attack > defence
@@ -149,12 +209,21 @@ function fangChance(attack: number, defence: number) {
     : (attack * (4 * attack + 5)) / (6 * (attack + 1) * (defence + 1));
 }
 
-// Probabilidad de cada daño en un golpe; un acierto nunca hace 0
-function hitDistribution(accuracy: number, min: number, max: number) {
+// Probabilidad de cada daño en un golpe; un acierto nunca hace 0.
+// Con varias tiradas de daño queda la más alta.
+function hitDistribution(
+  accuracy: number,
+  min: number,
+  max: number,
+  rolls = 1
+) {
   const dist = new Array<number>(Math.max(max, 1) + 1).fill(0);
   dist[0] = 1 - accuracy;
+  const outcomes = (max - min + 1) ** rolls;
   for (let damage = min; damage <= max; damage++) {
-    dist[Math.max(damage, 1)] += accuracy / (max - min + 1);
+    const i = damage - min;
+    const chance = ((i + 1) ** rolls - i ** rolls) / outcomes;
+    dist[Math.max(damage, 1)] += accuracy * chance;
   }
   return dist;
 }
@@ -249,11 +318,15 @@ export function calculate(input: Input, spells: Spell[]): Result {
     gear.reduce((sum, item) => sum + get(item), 0);
   let attackBonus = total(i => i.offensive[style.type]);
 
-  const [percent, flat] = (
-    POTIONS[kind] as Record<string, number[]>
-  )[input.potion] ?? [0, 0];
-  const boosted = (level: number) =>
-    level + (percent ? Math.floor((level * percent) / 100) + flat : 0);
+  const boosted = (skill: keyof Levels) => {
+    const level = levels[skill];
+    const boost = POTIONS.find(
+      p => input.potions.includes(p.name) && p.boosts[skill]
+    )?.boosts[skill];
+    return boost
+      ? level + Math.floor((level * boost[0]) / 100) + boost[1]
+      : level;
+  };
 
   const voidSet = (helm: string) =>
     wears(new RegExp(`^Void ${helm} helm`)) &&
@@ -283,26 +356,21 @@ export function calculate(input: Input, spells: Spell[]): Result {
   let attackRoll = 0;
   let max = 0;
   let min = 0;
+  let rolls = 1;
 
   if (kind === 'melee') {
     const bonus = (stance: string) =>
       style.stance === stance ? 3 : style.stance === 'Controlled' ? 1 : 0;
     let attack =
-      scale(boosted(levels.attack), prayerAccuracy, 100) +
-      bonus('Accurate') +
-      8;
+      scale(boosted('attack'), prayerAccuracy, 100) + bonus('Accurate') + 8;
     let strength =
-      scale(boosted(levels.strength), prayerStrength, 100) +
-      bonus('Aggressive') +
-      8;
+      scale(boosted('strength'), prayerStrength, 100) + bonus('Aggressive') + 8;
     if (voidSet('melee')) {
       attack = scale(attack, 11, 10);
       strength = scale(strength, 11, 10);
     }
     attackRoll = attack * (attackBonus + 64);
-    max = Math.floor(
-      (strength * (total(i => i.bonuses.str) + 64) + 320) / 640
-    );
+    max = Math.floor((strength * (total(i => i.bonuses.str) + 64) + 320) / 640);
 
     const both = (num: number, den: number) => {
       attackRoll = scale(attackRoll, num, den);
@@ -330,12 +398,22 @@ export function calculate(input: Input, spells: Spell[]): Result {
         (wears(/^Inquisitor's plateskirt/) ? 2 : 0);
       if (pieces) both(200 + pieces, 200);
     }
+    // Obligator cargado: Thrust tira el daño varias veces (Smash no)
+    if (
+      weaponName === 'Obligator' &&
+      weapon?.version === 'Charged' &&
+      style.name === 'Thrust'
+    ) {
+      const { stab, slash, crush } = monster.defensive;
+      rolls = 2 + (stab > crush ? 1 : 0) + (slash > crush ? 1 : 0);
+      if (monster.size >= 2) max = scale(max, monster.size === 2 ? 6 : 7, 5);
+    }
     if (/^Osmumten's fang/.test(weaponName)) {
       min = scale(max, 3, 20);
       max -= min;
     }
   } else if (kind === 'ranged') {
-    const level = boosted(levels.ranged);
+    const level = boosted('ranged');
     const stance = style.stance === 'Accurate' ? 3 : 0;
     let accuracy = scale(level, prayerAccuracy, 100) + stance + 8;
     let strength = scale(level, prayerStrength, 100) + stance + 8;
@@ -386,7 +464,7 @@ export function calculate(input: Input, spells: Spell[]): Result {
       if (salveEi || salveI || !imbuedMask) max = scale(max, 5, 4);
     }
   } else {
-    const level = boosted(levels.magic);
+    const level = boosted('magic');
     let accuracy =
       scale(level, prayerAccuracy, 100) +
       (style.stance === 'Accurate' ? 2 : 0) +
@@ -454,7 +532,7 @@ export function calculate(input: Input, spells: Spell[]): Result {
     Math.max(0, (fang ? fangChance : hitChance)(attackRoll, defenceRoll))
   );
 
-  let speed = weapon?.speed || 4;
+  let speed = style.speed ?? (weapon?.speed || 4);
   if (style.stance === 'Rapid') speed -= 1;
   if (style.stance === 'Spell') {
     speed = /^Harmonised nightmare staff/i.test(weaponName) ? 4 : 5;
@@ -466,20 +544,50 @@ export function calculate(input: Input, spells: Spell[]): Result {
     ? [max, max >> 1, max >> 2].slice(0, Math.min(monster.size, 3))
     : [max];
 
-  const result = { maxHits, accuracy, speed, attackRoll, defenceRoll };
+  // El thrall nunca falla, pega de 0 a su máximo y ataca cada 4 ticks
+  // Sin munición no se ataca, así que el thrall tampoco
+  const noAmmo =
+    kind === 'ranged' && !!ammoProblem(weapon, loadout.ammo, input.dart);
+  const thrallDps =
+    !noAmmo && input.thrall && levels.magic >= input.thrall.level
+      ? input.thrall.maxHit / 2 / (4 * 0.6)
+      : 0;
+
+  const result = {
+    maxHits,
+    accuracy,
+    speed,
+    attackRoll,
+    defenceRoll,
+    thrallDps,
+  };
+  if (noAmmo) {
+    return {
+      ...result,
+      maxHits: [0],
+      accuracy: 0,
+      dps: 0,
+      timeToKill: null,
+    };
+  }
   if (max <= 0 || accuracy <= 0) {
-    return { ...result, dps: 0, timeToKill: null };
+    return {
+      ...result,
+      dps: thrallDps,
+      timeToKill: thrallDps ? monster.skills.hp / thrallDps : null,
+    };
   }
 
   const dist = maxHits
-    .map(hit => hitDistribution(accuracy, min, hit))
+    .map(hit => hitDistribution(accuracy, min, hit, rolls))
     .reduce(combine);
   const average = dist.reduce((sum, p, damage) => sum + p * damage, 0);
   const seconds = speed * 0.6;
 
-  return {
-    ...result,
-    dps: average / seconds,
-    timeToKill: attacksToKill(dist, monster.skills.hp) * seconds,
-  };
+  const own = average / seconds;
+  const dps = own + thrallDps;
+  // El thrall acorta el tiempo en proporción a lo que aporta
+  const timeToKill =
+    ((attacksToKill(dist, monster.skills.hp) * seconds) / dps) * own;
+  return { ...result, dps, timeToKill };
 }
