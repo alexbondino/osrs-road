@@ -141,8 +141,8 @@ export default function SetupRow({
               className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-center"
               style={{ minWidth: 68 }}
             >
-              <p className="text-[10px] font-semibold uppercase text-zinc-500">
-                {shown.length > 1 ? `DPS set ${index + 1}` : 'DPS'}
+              <p className="text-[10px] font-semibold text-zinc-500">
+                {shown.length > 1 ? `99s DPS set ${index + 1}` : '99s DPS'}
               </p>
               <p
                 className="text-lg font-bold"

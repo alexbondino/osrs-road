@@ -192,7 +192,8 @@ export default function MonsterPanel({
   sets,
 }: {
   options: Option[];
-  onPick: (key: string) => void;
+  // Sin onPick el monstruo no se puede cambiar
+  onPick?: (key: string) => void;
   monster: Monster | null;
   // Vacío mientras no hay monstruo
   sets: Evaluation[];
@@ -212,17 +213,21 @@ export default function MonsterPanel({
         }}
       >
         <h2 style={{ ...heading, paddingTop: 8 }}>Monster</h2>
-        <div style={{ flex: '0 1 360px' }}>
-          <SearchList
-            label="Search monsters"
-            options={options}
-            onPick={onPick}
-          />
-        </div>
+        {onPick && (
+          <div style={{ flex: '0 1 360px' }}>
+            <SearchList
+              label="Search monsters"
+              options={options}
+              onPick={onPick}
+            />
+          </div>
+        )}
       </div>
       {!monster && (
         <p className="text-sm text-zinc-500">
-          Choose a monster to see the results.
+          {onPick
+            ? 'Choose a monster to see the results.'
+            : 'This setup has no monster.'}
         </p>
       )}
       {monster && (

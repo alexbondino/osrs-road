@@ -25,16 +25,19 @@ import {
   type SetChange,
   type SetState,
 } from '@/lib/dps/sets';
+import { SLAYER_ONLY } from '@/lib/dps/slayer';
 import MonsterPanel from './MonsterPanel';
 import SetPanel from './SetPanel';
 
 export default function DpsCalculator({
   saved,
   toolbar,
+  fixedMonster = false,
 }: {
   // Setup guardado con el que parte
   saved?: SetupData;
   toolbar?: (pack: () => SetupData, monster: Monster | null) => ReactNode;
+  fixedMonster?: boolean;
 }) {
   const [data, setData] = useState<GameData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -107,11 +110,17 @@ export default function DpsCalculator({
       {toolbar?.(() => packSetup(sets, monster), monster)}
       <MonsterPanel
         options={monsterOptions}
-        onPick={key => {
-          // Cada monstruo parte con sus stats completos
-          setMonsterKey(key);
-          setSets(all => all.map(set => ({ ...set, specs: [] })));
-        }}
+        onPick={
+          fixedMonster
+            ? undefined
+            : key => {
+                // Cada monstruo parte con sus stats completos
+                setMonsterKey(key);
+                // Los exclusivos de Slayer parten con la task marcada
+                const onTask = SLAYER_ONLY.has(data.monsters[Number(key)].name);
+                setSets(all => all.map(set => ({ ...set, specs: [], onTask })));
+              }
+        }
         monster={monster}
         sets={monster ? sets.map(set => evaluateSet(set, monster, data)) : []}
       />

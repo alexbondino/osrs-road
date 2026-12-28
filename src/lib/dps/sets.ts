@@ -2,6 +2,7 @@
 import { ammoProblem } from './ammo';
 import { calculate, kindOf, THRALLS, type Levels, type Loadout } from './calc';
 import type { GameData, Item, Monster } from './data';
+import { SLAYER_BOSSES } from './slayer';
 import { drainMonster, type SpecStep } from './specs';
 import { stylesFor, type CombatStyle } from './styles';
 
@@ -84,7 +85,7 @@ export function evaluateSet(set: SetState, monster: Monster, data: GameData) {
       dart,
       prayers: set.prayers,
       potions: set.potions,
-      onTask: set.onTask,
+      onTask: set.onTask || SLAYER_BOSSES.has(monster.name),
       thrall,
       monster: drained,
     },

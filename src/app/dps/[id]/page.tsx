@@ -63,7 +63,7 @@ export default async function ViewSetupPage({
         </div>
       }
     >
-      <DpsCalculator saved={setup.data} />
+      <DpsCalculator saved={setup.data} fixedMonster />
       <TileMarkers tiles={cleanTiles(setup.data?.tiles)} />
     </CalculatorShell>
   );

@@ -28,6 +28,7 @@ import {
   type Tab,
 } from '@/lib/dps/sets';
 import { drainMonster, type SpecStep } from '@/lib/dps/specs';
+import { SLAYER_BOSSES } from '@/lib/dps/slayer';
 import { formatName } from '@/lib/names';
 import BoostGrid from './BoostGrid';
 import LevelLoader from './LevelLoader';
@@ -278,6 +279,8 @@ export default function SetPanel({
     data
   );
   const drained = monster && drainMonster(monster, specs);
+  const taskRequired = !!monster && SLAYER_BOSSES.has(monster.name);
+  const taskOn = onTask || taskRequired;
   const blowpipe = isBlowpipe(weapon);
   const spellListOpen = style.stance === 'Spell' && pickingSpell;
   const prefix = `set-${set.id}`;
@@ -308,7 +311,34 @@ export default function SetPanel({
   return (
     <section style={panel}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <h2 style={{ ...heading, flex: 1 }}>{title}</h2>
+        <h2 style={{ ...heading, whiteSpace: 'nowrap' }}>{title}</h2>
+        <label
+          title={
+            taskRequired
+              ? 'This boss can only be fought on a slayer task'
+              : 'On slayer task'
+          }
+          className={`flex ${taskRequired ? 'cursor-not-allowed' : 'cursor-pointer'} items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${
+            taskOn
+              ? 'border-amber-500 bg-amber-500/15 text-amber-400'
+              : 'border-zinc-600 text-zinc-400 hover:bg-zinc-800'
+          }`}
+          style={{ marginRight: 'auto' }}
+        >
+          <input
+            type="checkbox"
+            checked={taskOn}
+            disabled={taskRequired}
+            onChange={e => setOnTask(e.target.checked)}
+            className="accent-amber-500"
+          />
+          <img
+            src={wikiImage('Slayer icon.png')}
+            alt=""
+            style={{ width: 16, height: 16, objectFit: 'contain' }}
+          />
+          Slayer task
+        </label>
         {onClone && (
           <IconButton
             label="Clone set"
@@ -480,14 +510,6 @@ export default function SetPanel({
             </label>
           ))}
         </div>
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
-          <input
-            type="checkbox"
-            checked={onTask}
-            onChange={e => setOnTask(e.target.checked)}
-          />
-          On slayer task
-        </label>
       </TabPanel>
       <TabPanel prefix={prefix} id="prayer" active={tab}>
         <BoostGrid
