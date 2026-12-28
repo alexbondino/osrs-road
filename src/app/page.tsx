@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { fetchAllRoadmaps } from '@/lib/roadmaps';
 import RoadmapCard from '@/components/RoadmapCard';
+import MyRoadmapsSection from '@/components/MyRoadmapsSection';
 
 export const revalidate = 30; // revalidar cada 30 seg
 
@@ -49,6 +50,8 @@ export default async function Home() {
           Create Roadmap
         </Link>
       </section>
+
+      <MyRoadmapsSection />
 
       {/* Community roadmaps */}
       <section id="community" className="px-6 pb-20 max-w-7xl mx-auto">
