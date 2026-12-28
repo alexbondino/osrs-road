@@ -5,11 +5,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { Roadmap } from '@/lib/roadmaps';
 import { deleteRoadmap } from '@/lib/roadmaps';
+import type { Creator } from '@/hooks/useCreators';
 import type { Rating, Vote } from '@/hooks/useRatings';
+import CreatorLink from '@/components/CreatorLink';
 import ThumbIcon from '@/components/ThumbIcon';
 
 interface Props {
   roadmap: Roadmap;
+  /** null mientras no se conoce */
+  creator: Creator | null;
   /** Si es true, muestra botones de editar / eliminar (solo propietario) */
   editable?: boolean;
   onDeleted?: (id: string) => void;
@@ -95,28 +99,65 @@ function RatingPanel({
   );
 }
 
+const ICONS = {
+  // Camino entre dos puntos
+  step: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm12-10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 17h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16',
+  // Barras de nivel
+  skill: 'M5 20v-6m7 6V9m7 11V4',
+  // Bandera
+  quest: 'M5 21V4m0 0h11l-2 4 2 4H5',
+};
+
 function Tag({
   label,
   count,
-  className,
+  color,
 }: {
-  label: string;
+  label: keyof typeof ICONS;
   count: number;
-  className: string;
+  color: string;
 }) {
   if (count === 0) return null;
   return (
+    // Inline: el navegador puede quedarse con un CSS viejo sin las clases nuevas
     <span
-      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${className}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        padding: '4px 12px',
+        borderRadius: 999,
+        border: '1px solid #2f2f35',
+        background: '#1f1f23',
+        fontSize: 12,
+        lineHeight: '16px',
+        whiteSpace: 'nowrap',
+      }}
     >
-      {count} {label}
-      {count !== 1 ? 's' : ''}
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        width={14}
+        height={14}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={ICONS[label]} />
+      </svg>
+      <span style={{ color: '#d4d4d8', fontWeight: 600 }}>
+        {count} {label}
+        {count !== 1 ? 's' : ''}
+      </span>
     </span>
   );
 }
 
 export default function RoadmapRow({
   roadmap,
+  creator,
   editable = false,
   onDeleted,
   rating,
@@ -155,10 +196,14 @@ export default function RoadmapRow({
     <article className="group flex flex-col gap-3 rounded-xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 px-4 py-3 shadow-md shadow-black/30 transition-all hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-xl hover:shadow-amber-500/10 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-4">
       <RatingPanel rating={rating} followers={followers} />
 
-      <Link
-        href={editable ? editHref : viewHref}
-        className="flex flex-1 min-w-0 items-center gap-4"
-      >
+      <div className="relative flex flex-1 min-w-0 items-center gap-4">
+        {/* Cubre toda la zona; el nombre del creador queda encima */}
+        <Link
+          href={editable ? editHref : viewHref}
+          aria-label={roadmap.name}
+          className="absolute inset-0"
+          style={{ zIndex: 1 }}
+        />
         <div className="flex w-16 h-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-amber-500/20 bg-[radial-gradient(circle,rgba(245,158,11,0.22),#09090b_75%)]">
           {roadmap.thumbnail_url ? (
             <img
@@ -177,6 +222,12 @@ export default function RoadmapRow({
           <h3 className="truncate text-base font-bold tracking-tight text-white group-hover:text-amber-400 transition-colors">
             {roadmap.name}
           </h3>
+          {creator && (
+            <p className="text-xs text-zinc-500">
+              Created by:{' '}
+              <CreatorLink userId={roadmap.user_id} {...creator} />
+            </p>
+          )}
           <p className="text-xs text-zinc-500">
             Updated {formatDate(roadmap.updated_at)}
           </p>
@@ -189,21 +240,21 @@ export default function RoadmapRow({
             <Tag
               label="step"
               count={nodes.length}
-              className="border-amber-500/30 bg-amber-500/10 text-amber-300"
+              color="#fbbf24"
             />
             <Tag
               label="skill"
               count={countOf('skill')}
-              className="border-sky-500/30 bg-sky-500/10 text-sky-300"
+              color="#38bdf8"
             />
             <Tag
               label="quest"
               count={countOf('quest')}
-              className="border-violet-500/30 bg-violet-500/10 text-violet-300"
+              color="#a78bfa"
             />
           </div>
         </div>
-      </Link>
+      </div>
 
       {editable ? (
         <div className="flex shrink-0 items-center gap-2">

@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import AuthModal from './AuthModal';
 import NotificationsBell from './NotificationsBell';
 import { CONTENT_WIDTH } from '@/lib/layout';
+import { formatName } from '@/lib/names';
+import { supabase } from '@/lib/supabase';
 
 type ModalTab = 'signin' | 'signup';
 
@@ -16,6 +18,24 @@ export default function Topbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [modalTab, setModalTab] = useState<ModalTab | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const [name, setName] = useState<{ userId: string; value: string } | null>(
+    null
+  );
+
+  // Se vuelve a leer al abrir el menú, por si cambió en el perfil
+  useEffect(() => {
+    if (!user || !dropdownOpen) return;
+    supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        if (data?.display_name) {
+          setName({ userId: user.id, value: data.display_name });
+        }
+      });
+  }, [user, dropdownOpen]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -84,9 +104,18 @@ export default function Topbar() {
                           <div className="px-4 py-2.5 border-b border-zinc-700">
                             <p className="text-zinc-400 text-xs">Signed in as</p>
                             <p className="text-white text-xs font-medium mt-0.5 truncate">
-                              {user.email}
+                              {name?.userId === user.id
+                                ? formatName(name.value)
+                                : user.email}
                             </p>
                           </div>
+                          <Link
+                            href="/profile"
+                            onClick={() => setDropdownOpen(false)}
+                            className="block px-4 py-2.5 text-sm text-zinc-200 hover:bg-zinc-700 transition-colors"
+                          >
+                            Profile
+                          </Link>
                           <button
                             onClick={handleSignOut}
                             className="w-full text-left px-4 py-2.5 text-sm text-red-400 hover:bg-zinc-700 transition-colors flex items-center gap-2"

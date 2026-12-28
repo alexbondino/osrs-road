@@ -1,7 +1,10 @@
 import { ReactFlowProvider } from '@xyflow/react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import CreatorLink from '@/components/CreatorLink';
 import { fetchRoadmapById } from '@/lib/roadmaps';
+import { formatName, isVerified } from '@/lib/names';
+import { supabase } from '@/lib/supabase';
 import RoadmapViewer from './RoadmapViewer';
 import ViewRoadmapActions from './ViewRoadmapActions';
 
@@ -14,6 +17,12 @@ export default async function ViewRoadmapPage({ params }: Props) {
   const roadmap = await fetchRoadmapById(id);
 
   if (!roadmap) notFound();
+
+  const { data: creator } = await supabase
+    .from('profiles')
+    .select('username, display_name, rsn_verified_at')
+    .eq('id', roadmap.user_id)
+    .maybeSingle();
 
   const nodeCount = Array.isArray(roadmap.nodes) ? roadmap.nodes.length : 0;
   const edgeCount = Array.isArray(roadmap.edges) ? roadmap.edges.length : 0;
@@ -43,6 +52,16 @@ export default async function ViewRoadmapPage({ params }: Props) {
             {nodeCount} step{nodeCount !== 1 ? 's' : ''} · {edgeCount}{' '}
             connection{edgeCount !== 1 ? 's' : ''}
           </span>
+          {creator && (
+            <span className="text-zinc-500 text-xs">
+              Created by:{' '}
+              <CreatorLink
+                userId={roadmap.user_id}
+                name={formatName(creator.display_name)}
+                verified={isVerified(creator)}
+              />
+            </span>
+          )}
         </div>
 
         {/* Client component that shows Edit button only for owner */}
