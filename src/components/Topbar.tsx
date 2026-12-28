@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import AuthModal from './AuthModal';
+import NotificationsBell from './NotificationsBell';
 import { CONTENT_WIDTH } from '@/lib/layout';
 
 type ModalTab = 'signin' | 'signup';
@@ -40,7 +41,7 @@ export default function Topbar() {
     <>
       <nav className="w-full py-3 bg-zinc-900 border-b border-zinc-700 shadow-sm">
         <div
-          className="flex items-center justify-between mx-auto"
+          className="relative flex items-center justify-between mx-auto"
           style={{ width: CONTENT_WIDTH }}
         >
           <Link href="/">
@@ -57,6 +58,7 @@ export default function Topbar() {
           </Link>
 
           <div className="flex gap-3 items-center">
+            <NotificationsBell />
             {!loading && (
               <>
                 {user ? (
