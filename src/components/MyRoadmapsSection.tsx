@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyRoadmaps } from '@/hooks/useRoadmaps';
 import RoadmapList from '@/components/RoadmapList';
+import { CONTENT_WIDTH } from '@/lib/layout';
 
 export default function MyRoadmapsSection() {
   const router = useRouter();
@@ -21,8 +22,7 @@ export default function MyRoadmapsSection() {
     <section
       id="my-roadmaps"
       className="pb-20 mx-auto"
-      // Mismo ancho que CommunityRoadmapsSection
-      style={{ width: 'min(100% - 3rem, max(72%, 45rem), 72rem)' }}
+      style={{ width: CONTENT_WIDTH }}
     >
       <div className="mb-8 border-b border-zinc-800 pb-4">
         <h2 className="text-2xl font-bold text-white">My Roadmaps</h2>

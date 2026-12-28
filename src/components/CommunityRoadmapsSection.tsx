@@ -3,6 +3,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import type { Roadmap } from '@/lib/roadmaps';
 import RoadmapList from '@/components/RoadmapList';
+import { CONTENT_WIDTH } from '@/lib/layout';
 
 export default function CommunityRoadmapsSection({
   roadmaps,
@@ -26,9 +27,8 @@ export default function CommunityRoadmapsSection({
   return (
     <section
       id="community"
-      className="pb-24 mx-auto"
-      // 14% por lado (72rem máx.); en pantallas angostas, 1.5rem por lado
-      style={{ width: 'min(100% - 3rem, max(72%, 45rem), 72rem)' }}
+      className="mx-auto"
+      style={{ width: CONTENT_WIDTH, paddingBottom: 160 }}
     >
       <div className="mb-8 border-b border-zinc-800 pb-4">
         <h2 className="text-2xl font-bold text-white">Community Roadmaps</h2>
