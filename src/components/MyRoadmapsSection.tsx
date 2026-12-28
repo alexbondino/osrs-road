@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyRoadmaps } from '@/hooks/useRoadmaps';
-import RoadmapCard from '@/components/RoadmapCard';
+import RoadmapList from '@/components/RoadmapList';
 
 export default function MyRoadmapsSection() {
   const router = useRouter();
@@ -18,9 +18,14 @@ export default function MyRoadmapsSection() {
   };
 
   return (
-    <section id="my-roadmaps" className="px-6 pb-20 max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-white">My Roadmaps</h2>
+    <section
+      id="my-roadmaps"
+      className="pb-20 mx-auto"
+      // Mismo ancho que la sección de la comunidad en page.tsx
+      style={{ width: 'min(100% - 3rem, max(72%, 45rem), 72rem)' }}
+    >
+      <div className="mb-8 border-b border-zinc-800 pb-4">
+        <h2 className="text-2xl font-bold text-white">My Roadmaps</h2>
         <p className="text-zinc-500 text-sm mt-0.5">
           {loading && roadmaps.length === 0
             ? 'Loading…'
@@ -31,16 +36,11 @@ export default function MyRoadmapsSection() {
       </div>
 
       {roadmaps.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-          {roadmaps.map(r => (
-            <RoadmapCard
-              key={r.id}
-              roadmap={r}
-              editable={true}
-              onDeleted={handleDeleted}
-            />
-          ))}
-        </div>
+        <RoadmapList
+          roadmaps={roadmaps}
+          editable={true}
+          onDeleted={handleDeleted}
+        />
       )}
     </section>
   );

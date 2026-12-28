@@ -14,7 +14,7 @@ interface Props {
   onUnfollow?: (id: string) => void;
 }
 
-function formatDate(iso: string) {
+export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',

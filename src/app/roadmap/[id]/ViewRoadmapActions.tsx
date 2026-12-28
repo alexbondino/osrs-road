@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsFollowing } from '@/hooks/useRoadmaps';
 import { followRoadmap, unfollowRoadmap } from '@/lib/roadmaps';
+import RoadmapVote from './RoadmapVote';
 
 interface Props {
   roadmapId: string;
@@ -40,6 +41,8 @@ export default function ViewRoadmapActions({ roadmapId, ownerId }: Props) {
 
   return (
     <div className="ml-auto flex gap-2 items-center">
+      <RoadmapVote roadmapId={roadmapId} ownerId={ownerId} />
+
       {/* Follow button — solo para non-owners autenticados */}
       {user && !isOwner && checked && (
         <button
