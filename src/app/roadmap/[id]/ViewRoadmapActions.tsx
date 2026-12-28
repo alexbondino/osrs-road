@@ -41,7 +41,7 @@ export default function ViewRoadmapActions({ roadmapId, ownerId }: Props) {
 
   return (
     <div className="ml-auto flex gap-2 items-center">
-      <RoadmapVote roadmapId={roadmapId} ownerId={ownerId} />
+      <RoadmapVote id={roadmapId} ownerId={ownerId} />
 
       {/* Follow button — solo para non-owners autenticados */}
       {user && !isOwner && checked && (

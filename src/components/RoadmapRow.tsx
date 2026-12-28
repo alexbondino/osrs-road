@@ -25,7 +25,7 @@ interface Props {
   onToggleFollow: (id: string) => void;
 }
 
-function formatDate(iso: string) {
+export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -34,7 +34,7 @@ function formatDate(iso: string) {
 }
 
 // Solo lectura: se vota dentro de cada roadmap
-function RatingPanel({
+export function RatingPanel({
   rating,
   followers,
 }: {

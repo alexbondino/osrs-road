@@ -5,19 +5,27 @@ import { useAuth } from '@/hooks/useAuth';
 import { useRatings, type Vote } from '@/hooks/useRatings';
 import AuthModal from '@/components/AuthModal';
 import ThumbIcon from '@/components/ThumbIcon';
+import type { SocialSource } from '@/lib/social';
 
 interface Props {
-  roadmapId: string;
+  id: string;
   ownerId: string;
+  source?: SocialSource;
+  noun?: string;
 }
 
-export default function RoadmapVote({ roadmapId, ownerId }: Props) {
+export default function RoadmapVote({
+  id,
+  ownerId,
+  source,
+  noun = 'roadmaps',
+}: Props) {
   const { user, loading } = useAuth();
-  const { ratingOf, vote, available } = useRatings([roadmapId], user?.id);
+  const { ratingOf, vote, available } = useRatings([id], user?.id, source);
   const [showSignIn, setShowSignIn] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const rating = ratingOf(roadmapId);
+  const rating = ratingOf(id);
   const isOwn = user?.id === ownerId;
 
   const handleVote = async (value: Vote) => {
@@ -27,7 +35,7 @@ export default function RoadmapVote({ roadmapId, ownerId }: Props) {
     }
     setBusy(true);
     try {
-      await vote(roadmapId, value);
+      await vote(id, value);
     } catch {
       alert('Could not save your vote.');
     } finally {
@@ -45,7 +53,7 @@ export default function RoadmapVote({ roadmapId, ownerId }: Props) {
         disabled={loading || busy || isOwn || !available}
         aria-label={label}
         aria-pressed={active}
-        title={isOwn ? "You can't rate your own roadmap" : label}
+        title={isOwn ? `You can't rate your own ${noun}` : label}
         className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-colors enabled:cursor-pointer enabled:hover:bg-zinc-700 disabled:cursor-not-allowed ${
           active
             ? down
@@ -67,7 +75,7 @@ export default function RoadmapVote({ roadmapId, ownerId }: Props) {
       </div>
       {showSignIn && (
         <AuthModal
-          message="Sign in to rate roadmaps."
+          message={`Sign in to rate ${noun}.`}
           onClose={() => setShowSignIn(false)}
         />
       )}

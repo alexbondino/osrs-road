@@ -37,7 +37,14 @@ export interface Monster {
   image: string;
   level: number;
   size: number;
-  skills: { def: number; hp: number; magic: number };
+  skills: {
+    atk: number;
+    def: number;
+    hp: number;
+    magic: number;
+    ranged: number;
+    str: number;
+  };
   offensive: { magic: number };
   defensive: {
     stab: number;
