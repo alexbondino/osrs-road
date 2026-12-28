@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useCreators } from '@/hooks/useCreators';
 import { useFollowers } from '@/hooks/useFollowers';
 import { useRatings } from '@/hooks/useRatings';
 import type { Roadmap } from '@/lib/roadmaps';
@@ -23,6 +24,8 @@ export default function RoadmapList({ roadmaps, editable, onDeleted }: Props) {
   const { ratingOf } = useRatings(ids, user?.id);
   const { followed, busy, isFollowing, toggleFollow } = useFollows();
   const { followersOf } = useFollowers(ids, followed.map(r => r.id).join(','));
+
+  const { creatorOf } = useCreators(roadmaps.map(r => r.user_id));
 
   const [sort, setSort] = useState<Sort>('followers');
 
@@ -63,6 +66,7 @@ export default function RoadmapList({ roadmaps, editable, onDeleted }: Props) {
         <RoadmapRow
           key={r.id}
           roadmap={r}
+          creator={creatorOf(r.user_id)}
           editable={editable}
           onDeleted={onDeleted}
           rating={ratingOf(r.id)}
