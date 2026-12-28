@@ -1,0 +1,47 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import { useMyRoadmaps } from '@/hooks/useRoadmaps';
+import RoadmapList from '@/components/RoadmapList';
+import { CONTENT_WIDTH } from '@/lib/layout';
+
+export default function MyRoadmapsSection() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { roadmaps, loading, reload } = useMyRoadmaps(user?.id);
+
+  if (!user) return null;
+
+  const handleDeleted = () => {
+    reload();
+    router.refresh(); // the community data comes from the server
+  };
+
+  return (
+    <section
+      id="my-roadmaps"
+      className="pb-20 mx-auto"
+      style={{ width: CONTENT_WIDTH }}
+    >
+      <div className="mb-8 border-b border-zinc-800 pb-4">
+        <h2 className="text-2xl font-bold text-white">My Roadmaps</h2>
+        <p className="text-zinc-500 text-sm mt-0.5">
+          {loading && roadmaps.length === 0
+            ? 'Loading…'
+            : roadmaps.length > 0
+              ? `${roadmaps.length} roadmap${roadmaps.length !== 1 ? 's' : ''} in your collection`
+              : "You haven't created any roadmaps yet"}
+        </p>
+      </div>
+
+      {roadmaps.length > 0 && (
+        <RoadmapList
+          roadmaps={roadmaps}
+          editable={true}
+          onDeleted={handleDeleted}
+        />
+      )}
+    </section>
+  );
+}

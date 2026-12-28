@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { fetchAllRoadmaps } from '@/lib/roadmaps';
-import RoadmapCard from '@/components/RoadmapCard';
+import CommunityRoadmapsSection from '@/components/CommunityRoadmapsSection';
+import MyRoadmapsSection from '@/components/MyRoadmapsSection';
+import FollowedRoadmapsSection from '@/components/FollowedRoadmapsSection';
+import FollowsProvider from '@/components/FollowsProvider';
 
 export const revalidate = 30; // revalidar cada 30 seg
 
@@ -50,34 +53,11 @@ export default async function Home() {
         </Link>
       </section>
 
-      {/* Community roadmaps */}
-      <section id="community" className="px-6 pb-20 max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl font-bold text-white">Community Roadmaps</h2>
-            <p className="text-zinc-500 text-sm mt-0.5">
-              {roadmaps.length > 0
-                ? `${roadmaps.length} roadmap${roadmaps.length !== 1 ? 's' : ''} shared by adventurers`
-                : 'Be the first to share a roadmap!'}
-            </p>
-          </div>
-        </div>
-
-        {roadmaps.length === 0 ? (
-          <div className="text-center py-20">
-            <div className="text-5xl mb-4">🏕️</div>
-            <p className="text-zinc-500 text-sm">
-              No roadmaps yet. Create the first one!
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {roadmaps.map(r => (
-              <RoadmapCard key={r.id} roadmap={r} editable={false} />
-            ))}
-          </div>
-        )}
-      </section>
+      <FollowsProvider>
+        <MyRoadmapsSection />
+        <FollowedRoadmapsSection />
+        <CommunityRoadmapsSection roadmaps={roadmaps} />
+      </FollowsProvider>
     </main>
   );
 }

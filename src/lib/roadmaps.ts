@@ -11,6 +11,7 @@ export interface Roadmap {
   edges: Edge[];
   created_at: string;
   updated_at: string;
+  is_public: boolean;
 }
 
 // ── Supabase REST helpers (bypass postgrest-js JSON.stringify) ────────────
@@ -50,25 +51,26 @@ function safeStringify(value: unknown): string {
 export async function fetchAllRoadmaps(): Promise<Roadmap[]> {
   const { data, error } = await supabase
     .from('roadmaps')
-    .select(
-      'id, user_id, name, thumbnail_url, nodes, edges, created_at, updated_at'
-    )
+    .select('*')
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as Roadmap[];
+  return ((data ?? []) as Roadmap[]).filter(r => r.is_public !== false);
 }
 
 // ── Fetch un roadmap por id ────────────────────────────────────────────────
 export async function fetchRoadmapById(id: string): Promise<Roadmap | null> {
-  const { data, error } = await supabase
+  const { data } = await supabase
     .from('roadmaps')
-    .select(
-      'id, user_id, name, thumbnail_url, nodes, edges, created_at, updated_at'
-    )
+    .select('*')
     .eq('id', id)
-    .single();
-  if (error) return null;
-  return data as Roadmap;
+    .maybeSingle();
+  if (data) return data as Roadmap;
+
+  // Privado: RLS no lo lista, pero se puede abrir conociendo el link
+  const { data: linked } = await supabase
+    .rpc('get_roadmap_by_link', { link_id: id })
+    .maybeSingle();
+  return linked as Roadmap | null;
 }
 
 // ── Guardar (insert) un nuevo roadmap ─────────────────────────────────────
@@ -78,6 +80,7 @@ export async function saveRoadmap(payload: {
   thumbnail_url?: string | null;
   nodes: object[];
   edges: object[];
+  is_public: boolean;
 }): Promise<{ id: string } | null> {
   const headers = await getAuthHeaders();
   const res = await fetch(`${REST_URL}/roadmaps`, {
@@ -99,6 +102,7 @@ export async function updateRoadmap(
     thumbnail_url?: string | null;
     nodes: object[];
     edges: object[];
+    is_public: boolean;
   }
 ): Promise<void> {
   const headers = await getAuthHeaders();
@@ -161,7 +165,7 @@ export async function fetchFollowedRoadmaps(
   const { data, error } = await supabase
     .from('roadmap_follows')
     .select(
-      'roadmap_id, roadmaps(id, user_id, name, thumbnail_url, nodes, edges, created_at, updated_at)'
+      'roadmap_id, roadmaps(*)'
     )
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
