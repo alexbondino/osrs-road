@@ -181,6 +181,11 @@ export default function RoadmapRow({
             Updated {formatDate(roadmap.updated_at)}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
+            {roadmap.is_public === false && (
+              <span className="rounded-full border border-zinc-600 bg-zinc-800 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-300">
+                🔒 Private
+              </span>
+            )}
             <Tag
               label="step"
               count={nodes.length}

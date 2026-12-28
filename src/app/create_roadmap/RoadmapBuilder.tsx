@@ -70,6 +70,7 @@ export default function RoadmapBuilder({
   initialEdges = [],
   initialName = 'My Roadmap',
   initialThumbnail = null,
+  initialIsPublic = true,
   roadmapId,
 }: {
   skills: Skill[];
@@ -81,6 +82,7 @@ export default function RoadmapBuilder({
   initialEdges?: Edge[];
   initialName?: string;
   initialThumbnail?: string | null;
+  initialIsPublic?: boolean;
   roadmapId?: string;
 }) {
   const { user } = useAuth();
@@ -121,6 +123,7 @@ export default function RoadmapBuilder({
   const [thumbnail, setThumbnail] = useState<string | null>(
     initialThumbnail ?? null
   );
+  const [isPublic, setIsPublic] = useState(initialIsPublic);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [thumbErrorKey, setThumbErrorKey] = useState(0);
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -541,6 +544,7 @@ export default function RoadmapBuilder({
         thumbnail_url: thumb,
         nodes: safeNodes,
         edges: safeEdges,
+        is_public: isPublic,
       };
       if (roadmapId) {
         await updateRoadmap(roadmapId, payload);
@@ -669,6 +673,36 @@ export default function RoadmapBuilder({
               {saveMsg.text}
             </span>
           )}
+          <div
+            role="group"
+            aria-label="Visibility"
+            className="flex overflow-hidden rounded-md border border-zinc-600"
+          >
+            {[true, false].map(value => (
+              <button
+                key={String(value)}
+                type="button"
+                aria-pressed={isPublic === value}
+                title={
+                  value
+                    ? 'Listed in Community Roadmaps'
+                    : 'Only people with the link can see it'
+                }
+                onClick={() => {
+                  if (isPublic === value) return;
+                  setIsPublic(value);
+                  setIsDirty(true);
+                }}
+                className={`px-3 py-1.5 text-xs cursor-pointer transition-colors ${
+                  isPublic === value
+                    ? 'bg-zinc-600 text-white font-semibold'
+                    : 'text-zinc-400 hover:bg-zinc-800'
+                }`}
+              >
+                {value ? '🌐 Public' : '🔒 Private'}
+              </button>
+            ))}
+          </div>
           <button
             onClick={() => {
               setNodes([]);

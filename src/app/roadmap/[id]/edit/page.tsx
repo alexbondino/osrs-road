@@ -54,6 +54,7 @@ export default async function EditRoadmapPage({ params }: Props) {
             initialEdges={roadmap.edges}
             initialName={roadmap.name}
             initialThumbnail={roadmap.thumbnail_url}
+            initialIsPublic={roadmap.is_public}
             roadmapId={roadmap.id}
           />
         </ReactFlowProvider>
