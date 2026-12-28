@@ -14,14 +14,14 @@ export default function MyRoadmapsSection() {
 
   const handleDeleted = () => {
     reload();
-    router.refresh(); // the community list is server-rendered
+    router.refresh(); // the community data comes from the server
   };
 
   return (
     <section
       id="my-roadmaps"
       className="pb-20 mx-auto"
-      // Mismo ancho que la sección de la comunidad en page.tsx
+      // Mismo ancho que CommunityRoadmapsSection
       style={{ width: 'min(100% - 3rem, max(72%, 45rem), 72rem)' }}
     >
       <div className="mb-8 border-b border-zinc-800 pb-4">

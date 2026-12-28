@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { Roadmap } from '@/lib/roadmaps';
 import { deleteRoadmap } from '@/lib/roadmaps';
-import { formatDate } from '@/components/RoadmapCard';
 import type { Rating, Vote } from '@/hooks/useRatings';
 import ThumbIcon from '@/components/ThumbIcon';
 
@@ -15,10 +14,29 @@ interface Props {
   editable?: boolean;
   onDeleted?: (id: string) => void;
   rating: Rating;
+  /** null mientras no se conoce el total */
+  followers: number | null;
+  following: boolean;
+  followBusy: boolean;
+  onToggleFollow: (id: string) => void;
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 // Solo lectura: se vota dentro de cada roadmap
-function RatingPanel({ rating }: { rating: Rating }) {
+function RatingPanel({
+  rating,
+  followers,
+}: {
+  rating: Rating;
+  followers: number | null;
+}) {
   const total = rating.up + rating.down;
   const ratio = total ? rating.up / total : 0;
   const color = ratio >= 0.7 ? '#34d399' : ratio >= 0.4 ? '#fbbf24' : '#f87171';
@@ -40,26 +58,34 @@ function RatingPanel({ rating }: { rating: Rating }) {
   };
 
   return (
-    <div className="flex shrink-0 items-center justify-center gap-3 sm:w-20 sm:flex-col sm:gap-1.5">
-      <div className="relative" title="Score out of 10">
-        <svg viewBox="0 0 72 72" width={52} height={52} className="block -rotate-90">
-          <circle cx="36" cy="36" r="32" fill="none" stroke="#27272a" strokeWidth="6" />
-          {total > 0 && (
-            <circle
-              cx="36"
-              cy="36"
-              r="32"
-              fill="none"
-              stroke={color}
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={`${ratio * length} ${length}`}
-            />
-          )}
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
-          {total ? (ratio * 10).toFixed(1) : '–'}
-        </span>
+    <div className="flex shrink-0 items-center justify-center gap-3">
+      {/* Ancho fijo para que las filas queden alineadas */}
+      <div className="flex flex-col items-center gap-1" style={{ width: 76 }}>
+        <div className="relative" title="Score out of 10">
+          <svg viewBox="0 0 72 72" width={52} height={52} className="block -rotate-90">
+            <circle cx="36" cy="36" r="32" fill="none" stroke="#27272a" strokeWidth="6" />
+            {total > 0 && (
+              <circle
+                cx="36"
+                cy="36"
+                r="32"
+                fill="none"
+                stroke={color}
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={`${ratio * length} ${length}`}
+              />
+            )}
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
+            {total ? (ratio * 10).toFixed(1) : '–'}
+          </span>
+        </div>
+        {followers !== null && (
+          <span className="whitespace-nowrap text-xs text-zinc-500">
+            {followers} follower{followers !== 1 ? 's' : ''}
+          </span>
+        )}
       </div>
       <div className="flex gap-3 text-xs font-medium">
         {voteCount(1, rating.up)}
@@ -94,6 +120,10 @@ export default function RoadmapRow({
   editable = false,
   onDeleted,
   rating,
+  followers,
+  following,
+  followBusy,
+  onToggleFollow,
 }: Props) {
   const [deleting, setDeleting] = useState(false);
   const nodes = (Array.isArray(roadmap.nodes) ? roadmap.nodes : []) as {
@@ -123,7 +153,7 @@ export default function RoadmapRow({
 
   return (
     <article className="group flex flex-col gap-3 rounded-xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-900/40 px-4 py-3 shadow-md shadow-black/30 transition-all hover:-translate-y-0.5 hover:border-amber-500/60 hover:shadow-xl hover:shadow-amber-500/10 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-4">
-      <RatingPanel rating={rating} />
+      <RatingPanel rating={rating} followers={followers} />
 
       <Link
         href={editable ? editHref : viewHref}
@@ -188,12 +218,22 @@ export default function RoadmapRow({
           </button>
         </div>
       ) : (
-        <Link
-          href={viewHref}
-          className={`${button} shrink-0 text-center border-amber-500/50 text-amber-400 hover:bg-amber-500 hover:text-zinc-900`}
-        >
-          View roadmap →
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => onToggleFollow(roadmap.id)}
+            disabled={followBusy}
+            className={`${secondary} cursor-pointer disabled:cursor-wait disabled:opacity-50`}
+            style={{ minWidth: 84 }}
+          >
+            {following ? 'Unfollow' : '+ Follow'}
+          </button>
+          <Link
+            href={viewHref}
+            className={`${button} flex-1 text-center border-amber-500/50 text-amber-400 hover:bg-amber-500 hover:text-zinc-900`}
+          >
+            View roadmap →
+          </Link>
+        </div>
       )}
     </article>
   );

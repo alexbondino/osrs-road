@@ -57,11 +57,6 @@ export default function Topbar() {
               {user ? (
                 <>
                   {/* Nav links — only for logged in users */}
-                  <Link href="/list_roadmap">
-                    <button className="px-4 py-2 rounded-md border border-zinc-500 text-zinc-200 text-sm font-medium hover:bg-zinc-700 transition-colors">
-                      My List
-                    </button>
-                  </Link>
                   <Link href="/create_roadmap">
                     <button className="px-4 py-2 rounded-md bg-amber-500 text-zinc-900 text-sm font-semibold hover:bg-amber-400 transition-colors">
                       Create Roadmap
