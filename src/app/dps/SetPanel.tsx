@@ -38,6 +38,7 @@ import SpellPicker from './SpellPicker';
 import StyleGrid from './StyleGrid';
 import ThrallGrid from './ThrallGrid';
 import { field, heading, panel, tile, Warning } from './ui';
+import { pickerItems } from '@/lib/items';
 
 const COPY_ICON =
   'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1';
@@ -261,18 +262,22 @@ export default function SetPanel({
     update(s => ({ thrallName: s.thrallName === name ? '' : name }));
 
   const weapon = loadout.weapon;
-  const itemOptions = useMemo(
-    () =>
-      (editing === 'dart'
+  const itemOptions = useMemo(() => {
+    const options =
+      editing === 'dart'
         ? dartsIn(data.items).filter(d => weapon && canLoad(weapon, d))
-        : data.items.filter(i => i.slot === editing)
-      ).map(i => ({
-        key: String(i.id),
-        label: editing === 'dart' ? i.name : fullName(i),
-        image: i.image,
-      })),
-    [data, editing, weapon]
-  );
+        : pickerItems(data.items).filter(i => i.slot === editing);
+    // La versión solo se muestra si hay otra con el mismo nombre
+    const names = options.map(i => i.name);
+    return options.map(i => ({
+      key: String(i.id),
+      label:
+        names.indexOf(i.name) === names.lastIndexOf(i.name)
+          ? i.name
+          : fullName(i),
+      image: i.image,
+    }));
+  }, [data, editing, weapon]);
 
   const { styles, style, kind, dart, spell, thrall, ammoWarning } = resolveSet(
     set,

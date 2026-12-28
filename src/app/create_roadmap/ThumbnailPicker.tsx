@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
+import { uniqueItems } from '@/lib/items';
 
 interface IconItem {
   name: string;
@@ -55,12 +56,14 @@ export default function ThumbnailPicker({ onSelect, onClose, skills }: Props) {
           .from('items')
           .select('name, icon_url')
           .not('icon_url', 'is', null)
-          .order('name');
+          .order('name')
+          .order('id');
         if (query) {
           req.ilike('name', `%${query}%`);
         }
-        const { data } = await req.limit(60);
-        setItems((data ?? []).filter((d): d is IconItem => !!d.icon_url));
+        const { data } = await req.limit(1000);
+        const rows = (data ?? []).filter((d): d is IconItem => !!d.icon_url);
+        setItems(uniqueItems(rows).slice(0, 60));
         setLoadingItems(false);
       },
       query ? 300 : 0
