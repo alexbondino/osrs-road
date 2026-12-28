@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ROADMAP_SOCIAL, type SocialSource } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 
 export type Vote = 1 | -1;
@@ -14,28 +15,32 @@ export interface Rating {
 const EMPTY: Rating = { up: 0, down: 0, myVote: null };
 
 async function fetchRatings(
-  ids: string[]
+  ids: string[],
+  { column, ratingsRpc }: SocialSource
 ): Promise<Record<string, Rating> | null> {
-  const { data, error } = await supabase.rpc('get_roadmap_ratings', { ids });
+  const { data, error } = await supabase.rpc(ratingsRpc, { ids });
   if (error) {
     console.warn('[useRatings]', error.message);
     return null;
   }
-  const rows = data as {
-    roadmap_id: string;
+  const rows = data as (Record<string, string> & {
     up: number;
     down: number;
     my_vote: Vote | null;
-  }[];
+  })[];
   return Object.fromEntries(
     rows.map(r => [
-      r.roadmap_id,
+      r[column],
       { up: r.up, down: r.down, myVote: r.my_vote },
     ])
   );
 }
 
-export function useRatings(roadmapIds: string[], userId: string | undefined) {
+export function useRatings(
+  roadmapIds: string[],
+  userId: string | undefined,
+  source = ROADMAP_SOCIAL
+) {
   // null hasta que la base responde (o si falta ejecutar el SQL)
   const [ratings, setRatings] = useState<Record<string, Rating> | null>(null);
   const [version, setVersion] = useState(0);
@@ -45,13 +50,13 @@ export function useRatings(roadmapIds: string[], userId: string | undefined) {
   useEffect(() => {
     if (!key) return;
     let stale = false;
-    fetchRatings(key.split(',')).then(result => {
+    fetchRatings(key.split(','), source).then(result => {
       if (!stale) setRatings(result);
     });
     return () => {
       stale = true;
     };
-  }, [key, userId, version]);
+  }, [key, userId, version, source]);
 
   const available = ratings !== null;
   const ratingOf = (roadmapId: string) => ratings?.[roadmapId] ?? EMPTY;
@@ -62,15 +67,15 @@ export function useRatings(roadmapIds: string[], userId: string | undefined) {
     const { error } =
       ratingOf(roadmapId).myVote === value
         ? await supabase
-            .from('roadmap_ratings')
+            .from(source.ratingsTable)
             .delete()
             .eq('user_id', userId)
-            .eq('roadmap_id', roadmapId)
+            .eq(source.column, roadmapId)
         : await supabase
-            .from('roadmap_ratings')
+            .from(source.ratingsTable)
             .upsert(
-              { user_id: userId, roadmap_id: roadmapId, value },
-              { onConflict: 'user_id,roadmap_id' }
+              { user_id: userId, [source.column]: roadmapId, value },
+              { onConflict: `user_id,${source.column}` }
             );
     if (error) throw error;
     setVersion(v => v + 1);

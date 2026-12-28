@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import AuthModal from './AuthModal';
 import NotificationsBell from './NotificationsBell';
@@ -12,9 +12,16 @@ import { supabase } from '@/lib/supabase';
 
 type ModalTab = 'signin' | 'signup';
 
+const SECTIONS = [
+  { href: '/', label: 'Roadmap' },
+  { href: '/dps', label: 'DPS Calculator (beta)' },
+];
+const ROADMAP_PATHS = /^\/($|home|roadmap|view_roadmap|create_roadmap)/;
+
 export default function Topbar() {
   const { user, loading, signOut } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [modalTab, setModalTab] = useState<ModalTab | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -64,18 +71,49 @@ export default function Topbar() {
           className="relative flex items-center justify-between mx-auto"
           style={{ width: CONTENT_WIDTH }}
         >
-          <Link href="/">
-            <span className="flex items-center gap-2 text-lg font-bold tracking-tight text-white cursor-pointer hover:text-amber-400 transition-colors">
-              <img
-                src="/logo.svg"
-                alt="OSRS Roadmaps logo"
-                width={24}
-                height={24}
-                style={{ width: 50, height: 50 }}
-              />
-              OSRS - Roadmaps
-            </span>
-          </Link>
+          <div
+            className="flex items-center"
+            style={{ flexWrap: 'wrap', columnGap: 32, rowGap: 8 }}
+          >
+            <Link href="/">
+              <span className="flex items-center gap-2 text-lg font-bold tracking-tight text-white cursor-pointer hover:text-amber-400 transition-colors">
+                <img
+                  src="/logo.svg"
+                  alt="OSRS Roadmaps logo"
+                  width={24}
+                  height={24}
+                  style={{ width: 50, height: 50 }}
+                />
+                OSRS - Roadmaps
+              </span>
+            </Link>
+
+            <div className="flex" style={{ gap: 4 }}>
+              {SECTIONS.map(section => {
+                const active =
+                  section.href === '/dps'
+                    ? pathname.startsWith('/dps')
+                    : ROADMAP_PATHS.test(pathname);
+                return (
+                  <Link
+                    key={section.href}
+                    href={section.href}
+                    aria-current={active ? 'page' : undefined}
+                    className="text-sm font-semibold transition-colors hover:text-white"
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 8,
+                      whiteSpace: 'nowrap',
+                      color: active ? '#fbbf24' : '#a1a1aa',
+                      background: active ? '#27272a' : 'transparent',
+                    }}
+                  >
+                    {section.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="flex gap-3 items-center">
             <NotificationsBell />
