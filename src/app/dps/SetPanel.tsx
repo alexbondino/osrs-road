@@ -38,6 +38,7 @@ import SpellPicker from './SpellPicker';
 import StyleGrid from './StyleGrid';
 import ThrallGrid from './ThrallGrid';
 import ExportSetup from './ExportSetup';
+import ImportSetup from './ImportSetup';
 import { field, heading, IconButton, panel, tile, Warning } from './ui';
 import { pickerItems } from '@/lib/items';
 
@@ -182,6 +183,7 @@ export default function SetPanel({
   onChange,
   onClone,
   onRemove,
+  canImport,
   children,
 }: {
   set: SetState;
@@ -195,6 +197,7 @@ export default function SetPanel({
   onChange: (id: number, change: SetChange) => void;
   onClone?: () => void;
   onRemove?: () => void;
+  canImport: boolean;
   // El inventario, que comparte el cuadro con el equipo
   children?: React.ReactNode;
 }) {
@@ -326,6 +329,14 @@ export default function SetPanel({
           loadout={loadout}
           inventory={set.inventory}
         />
+        {canImport && (
+          <ImportSetup
+            items={data.items}
+            onImport={(loadout, inventory) =>
+              update({ loadout, inventory, tab: 'equipment' })
+            }
+          />
+        )}
         {onClone && (
           <IconButton
             label="Clone set"

@@ -1,6 +1,6 @@
-// Export de un set para el plugin Inventory Setups de RuneLite
+// Export e import de sets del plugin Inventory Setups de RuneLite
 import type { Loadout } from './calc';
-import type { Slot } from './data';
+import type { Item, Slot } from './data';
 import {
   INVENTORY_SIZE,
   pouchSize,
@@ -55,9 +55,7 @@ export function inventorySetup(
   // El inventario va a la derecha, en las columnas 5 a 8
   const inv = Array.from({ length: INVENTORY_SIZE }, (_, i) => {
     const item = inventory[i];
-    return item
-      ? place(idOf(item), Math.floor(i / 4) * 8 + 4 + (i % 4))
-      : null;
+    return item ? place(idOf(item), Math.floor(i / 4) * 8 + 4 + (i % 4)) : null;
   });
 
   const pouch = inventory.find(item => item && pouchSize(item.name));
@@ -80,4 +78,68 @@ export function inventorySetup(
     },
     layout,
   });
+}
+
+// Lee un setup pegado desde el plugin; null si no lo es. Acepta también el
+// formato antiguo, sin "setup", donde lo vacío viene con ID -1
+export function readInventorySetup(text: string) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const setup = value?.setup ?? value;
+  if (!Array.isArray(setup?.inv) || !Array.isArray(setup.eq)) return null;
+
+  const ids = (list: { id?: unknown }[] | null | undefined, length: number) =>
+    Array.from({ length }, (_, i) => {
+      const id = list?.[i]?.id;
+      return typeof id === 'number' && id > 0 ? id : null;
+    });
+  return {
+    inv: ids(setup.inv, INVENTORY_SIZE),
+    eq: ids(setup.eq, EQUIPMENT_SIZE),
+    rp: ids(setup.rp, POUCH_SLOTS),
+  };
+}
+
+// Cambia los IDs por los ítems de la calculadora
+export function fromInventorySetup(
+  setup: NonNullable<ReturnType<typeof readInventorySetup>>,
+  gameItems: Item[],
+  found: Map<number, InventoryItem>
+) {
+  const missing = new Set<string>();
+  const itemFor = (id: number | null) => {
+    if (id === null) return null;
+    const item = found.get(id);
+    if (!item) missing.add(`#${id}`);
+    return item ?? null;
+  };
+
+  const loadout: Loadout = {};
+  for (const [key, { index }] of Object.entries(EQUIPMENT)) {
+    const slot = key as Slot;
+    const id = setup.eq[index];
+    if (id === null) continue;
+    const name = found.get(id)?.name;
+    const fits = gameItems.filter(item => item.slot === slot);
+    // Si la variante exacta no está en los datos, sirve el mismo nombre
+    const item =
+      fits.find(item => item.id === id) ??
+      fits.find(item => item.name === name);
+    if (item) loadout[slot] = item;
+    else missing.add(name ?? `#${id}`);
+  }
+
+  const inventory: Inventory = setup.inv.map(id => {
+    const item = itemFor(id);
+    const size = item ? pouchSize(item.name) : 0;
+    return item && size
+      ? { ...item, runes: setup.rp.slice(0, size).map(itemFor) }
+      : item;
+  });
+
+  return { loadout, inventory, missing: [...missing] };
 }

@@ -150,6 +150,8 @@ export default function DpsCalculator({
             monster={monster}
             autoLoad={!saved && set.id === 1}
             onChange={updateSet}
+            // En la vista el inventario no se edita, así que no se importa
+            canImport={!fixedMonster}
             onClone={sets.length < MAX_SETS ? () => clone(index) : undefined}
             onRemove={
               sets.length > 1
