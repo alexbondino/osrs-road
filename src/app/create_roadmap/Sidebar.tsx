@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import Image from 'next/image';
+import { uniqueItems } from '@/lib/items';
 
 export interface SidebarItem {
   id: number;
@@ -117,13 +118,17 @@ export default function Sidebar({
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       const table = tab === 'monsters' ? 'monsters' : 'items';
+      // Se piden muchos porque las variantes repetidas se descartan después
       const { data } = await supabase
         .from(table)
         .select('id, name, icon_url')
         .ilike('name', `%${query}%`)
-        .limit(40);
+        .order('name')
+        .order('id')
+        .limit(table === 'items' ? 1000 : 40);
+      const rows = data ?? [];
       setItems(
-        (data ?? []).map(r => ({
+        (table === 'items' ? uniqueItems(rows).slice(0, 40) : rows).map(r => ({
           id: r.id,
           name: r.name,
           icon_url: r.icon_url,

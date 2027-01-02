@@ -2,6 +2,7 @@
 import { ammoProblem } from './ammo';
 import { calculate, kindOf, THRALLS, type Levels, type Loadout } from './calc';
 import type { GameData, Item, Monster } from './data';
+import { cleanInventory, type Inventory } from './inventory';
 import { SLAYER_BOSSES } from './slayer';
 import { drainMonster, type SpecStep } from './specs';
 import { stylesFor, type CombatStyle } from './styles';
@@ -23,6 +24,7 @@ export interface SetState {
   potions: string[];
   onTask: boolean;
   specs: SpecStep[];
+  inventory: Inventory;
 }
 
 export type SetChange =
@@ -42,6 +44,7 @@ export const FIRST_SET: SetState = {
   potions: [],
   onTask: false,
   specs: [],
+  inventory: cleanInventory([]),
 };
 
 // Hay armas que repiten el nombre del estilo

@@ -26,6 +26,7 @@ import {
   type SetState,
 } from '@/lib/dps/sets';
 import { SLAYER_ONLY } from '@/lib/dps/slayer';
+import Inventory from './Inventory';
 import MonsterPanel from './MonsterPanel';
 import SetPanel from './SetPanel';
 
@@ -33,11 +34,14 @@ export default function DpsCalculator({
   saved,
   toolbar,
   fixedMonster = false,
+  setupName,
 }: {
   // Setup guardado con el que parte
   saved?: SetupData;
   toolbar?: (pack: () => SetupData, monster: Monster | null) => ReactNode;
   fixedMonster?: boolean;
+  // Con este nombre se exporta a RuneLite
+  setupName?: string;
 }) {
   const [data, setData] = useState<GameData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -138,17 +142,36 @@ export default function DpsCalculator({
             key={set.id}
             set={set}
             title={sets.length > 1 ? `Set ${index + 1}` : 'Your set'}
+            exportName={
+              (setupName?.trim() || monster?.name || 'My Setup') +
+              (sets.length > 1 ? ` ${index + 1}` : '')
+            }
             data={data}
             monster={monster}
             autoLoad={!saved && set.id === 1}
             onChange={updateSet}
+            // En la vista el inventario no se edita, así que no se importa
+            canImport={!fixedMonster}
             onClone={sets.length < MAX_SETS ? () => clone(index) : undefined}
             onRemove={
               sets.length > 1
                 ? () => setSets(all => all.filter(s => s.id !== set.id))
                 : undefined
             }
-          />
+          >
+            <Inventory
+              items={set.inventory}
+              // En la vista de un setup el inventario solo se mira
+              onChange={
+                fixedMonster
+                  ? undefined
+                  : change =>
+                      updateSet(set.id, s => ({
+                        inventory: change(s.inventory),
+                      }))
+              }
+            />
+          </SetPanel>
         ))}
       </div>
     </div>
