@@ -26,6 +26,7 @@ import {
   type SetState,
 } from '@/lib/dps/sets';
 import { SLAYER_ONLY } from '@/lib/dps/slayer';
+import Inventory from './Inventory';
 import MonsterPanel from './MonsterPanel';
 import SetPanel from './SetPanel';
 
@@ -134,21 +135,34 @@ export default function DpsCalculator({
         }}
       >
         {sets.map((set, index) => (
-          <SetPanel
-            key={set.id}
-            set={set}
-            title={sets.length > 1 ? `Set ${index + 1}` : 'Your set'}
-            data={data}
-            monster={monster}
-            autoLoad={!saved && set.id === 1}
-            onChange={updateSet}
-            onClone={sets.length < MAX_SETS ? () => clone(index) : undefined}
-            onRemove={
-              sets.length > 1
-                ? () => setSets(all => all.filter(s => s.id !== set.id))
-                : undefined
-            }
-          />
+          <div key={set.id} className="flex min-w-0 flex-col gap-4">
+            <SetPanel
+              set={set}
+              title={sets.length > 1 ? `Set ${index + 1}` : 'Your set'}
+              data={data}
+              monster={monster}
+              autoLoad={!saved && set.id === 1}
+              onChange={updateSet}
+              onClone={sets.length < MAX_SETS ? () => clone(index) : undefined}
+              onRemove={
+                sets.length > 1
+                  ? () => setSets(all => all.filter(s => s.id !== set.id))
+                  : undefined
+              }
+            />
+            <Inventory
+              items={set.inventory}
+              // En la vista de un setup el inventario solo se mira
+              onChange={
+                fixedMonster
+                  ? undefined
+                  : change =>
+                      updateSet(set.id, s => ({
+                        inventory: change(s.inventory),
+                      }))
+              }
+            />
+          </div>
         ))}
       </div>
     </div>

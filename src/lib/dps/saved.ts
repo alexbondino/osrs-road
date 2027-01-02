@@ -1,6 +1,7 @@
 // Lo que se guarda de la calculadora: monstruo y sets, sin los datos del wiki
 import type { Levels, Loadout } from './calc';
 import type { GameData, Monster, Slot } from './data';
+import { cleanInventory, type Inventory } from './inventory';
 import { evaluateSet, FIRST_SET, type SetState } from './sets';
 import { SPECS, type SpecStep } from './specs';
 import type { Tile } from './tiles';
@@ -18,6 +19,7 @@ export interface SavedSet {
   potions: string[];
   onTask: boolean;
   specs: SpecStep[];
+  inventory?: Inventory;
 }
 
 export interface SetupData {
@@ -49,6 +51,7 @@ export function packSetup(
       potions: set.potions,
       onTask: set.onTask,
       specs: set.specs,
+      inventory: set.inventory,
     })),
   };
 }
@@ -104,6 +107,7 @@ export function unpackSetup(data: SetupData, game: GameData) {
       potions: texts(set?.potions),
       onTask: set?.onTask === true,
       specs,
+      inventory: cleanInventory(set?.inventory),
     };
   });
 

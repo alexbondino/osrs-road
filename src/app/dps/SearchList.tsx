@@ -18,11 +18,16 @@ export default function SearchList({
   options,
   onPick,
   autoFocus,
+  onQuery,
+  empty = 'No matches',
 }: {
   label: string;
   options: Option[];
   onPick: (key: string) => void;
   autoFocus?: boolean;
+  // Para quien trae las opciones según lo escrito
+  onQuery?: (query: string) => void;
+  empty?: string;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(!!autoFocus);
@@ -53,6 +58,7 @@ export default function SearchList({
         onClick={() => setOpen(true)}
         onChange={e => {
           setQuery(e.target.value);
+          onQuery?.(e.target.value);
           setOpen(true);
         }}
         className="rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
@@ -105,7 +111,7 @@ export default function SearchList({
           ))}
           {matches.length === 0 && (
             <li className="text-xs text-zinc-500" style={{ padding: 10 }}>
-              No matches
+              {empty}
             </li>
           )}
         </ul>
