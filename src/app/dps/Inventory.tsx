@@ -64,12 +64,7 @@ function Cell({
       <Icon item={item} size={32} />
     </button>
   ) : (
-    <div
-      role="img"
-      title={item.name}
-      aria-label={item.name}
-      className={center}
-    >
+    <div role="img" title={item.name} aria-label={item.name} className={center}>
       <Icon item={item} size={32} />
     </div>
   );
@@ -95,7 +90,10 @@ function ItemSearch({ onPick }: { onPick: (item: InventoryItem) => void }) {
         request = request.ilike('name', `%${word}%`);
       }
       // Se piden muchos porque las variantes repetidas se descartan después
-      const { data, error } = await request.order('name').order('id').limit(1000);
+      const { data, error } = await request
+        .order('name')
+        .order('id')
+        .limit(1000);
       if (stale) return;
       const items = uniqueItems(data ?? []).flatMap(({ name, icon_url }) => {
         const file = icon_url?.split('/').pop();
@@ -194,10 +192,27 @@ export default function Inventory({
   };
 
   const swap = (from: number, to: number) =>
-    onChange?.(current => current.with(to, current[from]).with(from, current[to]));
+    onChange?.(current =>
+      current.with(to, current[from]).with(from, current[to])
+    );
 
   return (
-    <section style={panel}>
+    <section
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        minWidth: 0,
+        // Línea a la izquierda y arriba; el contenedor solo deja ver la que cae
+        // en el espacio junto al equipo
+        boxShadow: [
+          `-12px 0 ${panel.background}`,
+          '-13px 0 #27272a',
+          `0 -12px ${panel.background}`,
+          '0 -13px #27272a',
+        ].join(),
+      }}
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 style={heading}>
           Inventory ({count}/{INVENTORY_SIZE})

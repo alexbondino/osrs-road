@@ -18,16 +18,19 @@ function Toolbar({
   pack,
   monster,
   tiles,
+  name,
+  onName,
 }: {
   setup?: Setup;
   pack: () => SetupData;
   monster: Monster | null;
   // null si lo pegado no se entiende
   tiles: Tile[] | null;
+  name: string;
+  onName: (name: string) => void;
 }) {
   const router = useRouter();
   const { user } = useAuth();
-  const [name, setName] = useState(setup?.name ?? '');
   const [isPublic, setIsPublic] = useState(setup?.is_public ?? true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -88,7 +91,7 @@ function Toolbar({
       <input
         value={name}
         maxLength={80}
-        onChange={e => setName(e.target.value)}
+        onChange={e => onName(e.target.value)}
         aria-label="Setup name"
         placeholder="Setup name"
         className="rounded-md border border-zinc-600 bg-zinc-800 px-3 py-2 text-sm font-semibold text-white focus:border-amber-500 focus:outline-none"
@@ -155,6 +158,7 @@ export default function SetupEditor({ setup }: { setup?: Setup }) {
     return saved.length ? JSON.stringify(saved) : '';
   });
   const tiles = parseTiles(tileText);
+  const [name, setName] = useState(setup?.name ?? '');
 
   if (setup && loading) return null;
   if (setup && user?.id !== setup.user_id) {
@@ -169,8 +173,16 @@ export default function SetupEditor({ setup }: { setup?: Setup }) {
     <>
       <DpsCalculator
         saved={setup?.data}
+        setupName={name}
         toolbar={(pack, monster) => (
-          <Toolbar setup={setup} pack={pack} monster={monster} tiles={tiles} />
+          <Toolbar
+            setup={setup}
+            pack={pack}
+            monster={monster}
+            tiles={tiles}
+            name={name}
+            onName={setName}
+          />
         )}
       />
       <TileMarkers tiles={tiles} text={tileText} onText={setTileText} />

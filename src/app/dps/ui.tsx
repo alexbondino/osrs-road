@@ -39,3 +39,59 @@ export function Stat({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+export function IconButton({
+  label,
+  path,
+  onClick,
+  className,
+  disabled,
+  tooltip,
+}: {
+  label: string;
+  path: string;
+  onClick: () => void;
+  className: string;
+  disabled?: boolean;
+  // Muestra el texto al instante, sin esperar el del navegador
+  tooltip?: boolean;
+}) {
+  const button = (
+    <button
+      type="button"
+      title={tooltip ? undefined : label}
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`cursor-pointer rounded-md border border-zinc-600 text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      style={{ padding: 6 }}
+    >
+      <svg
+        width={16}
+        height={16}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d={path} />
+      </svg>
+    </button>
+  );
+  if (!tooltip) return button;
+
+  return (
+    <span className="group relative flex">
+      {button}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-0 bottom-full z-10 mb-1 hidden rounded-md border border-zinc-600 bg-zinc-800 px-2 py-1 text-xs whitespace-nowrap text-white group-focus-within:block group-hover:block"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}

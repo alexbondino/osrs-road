@@ -37,49 +37,13 @@ import SpecPanel from './SpecPanel';
 import SpellPicker from './SpellPicker';
 import StyleGrid from './StyleGrid';
 import ThrallGrid from './ThrallGrid';
-import { field, heading, panel, tile, Warning } from './ui';
+import ExportSetup from './ExportSetup';
+import { field, heading, IconButton, panel, tile, Warning } from './ui';
 import { pickerItems } from '@/lib/items';
 
 const COPY_ICON =
   'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1';
 const TRASH_ICON = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';
-
-function IconButton({
-  label,
-  path,
-  onClick,
-  className,
-}: {
-  label: string;
-  path: string;
-  onClick: () => void;
-  className: string;
-}) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className={`cursor-pointer rounded-md border border-zinc-600 text-zinc-300 hover:bg-zinc-800 ${className}`}
-      style={{ padding: 6 }}
-    >
-      <svg
-        width={16}
-        height={16}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d={path} />
-      </svg>
-    </button>
-  );
-}
 
 const PRAYER_ITEMS = PRAYERS.map(p => ({
   name: p.name,
@@ -211,15 +175,19 @@ function TabPanel({
 export default function SetPanel({
   set,
   title,
+  exportName,
   data,
   monster,
   autoLoad,
   onChange,
   onClone,
   onRemove,
+  children,
 }: {
   set: SetState;
   title: string;
+  // Nombre con el que se exporta a RuneLite
+  exportName: string;
   data: GameData;
   monster: Monster | null;
   // Trae los niveles de la cuenta al abrir
@@ -227,6 +195,8 @@ export default function SetPanel({
   onChange: (id: number, change: SetChange) => void;
   onClone?: () => void;
   onRemove?: () => void;
+  // El inventario, que comparte el cuadro con el equipo
+  children?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState<Slot | 'dart' | null>(null);
   const [pickingSpell, setPickingSpell] = useState(false);
@@ -315,7 +285,14 @@ export default function SetPanel({
 
   return (
     <section style={panel}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
         <h2 style={{ ...heading, whiteSpace: 'nowrap' }}>{title}</h2>
         <label
           title={
@@ -344,6 +321,11 @@ export default function SetPanel({
           />
           Slayer task
         </label>
+        <ExportSetup
+          name={exportName}
+          loadout={loadout}
+          inventory={set.inventory}
+        />
         {onClone && (
           <IconButton
             label="Clone set"
@@ -362,288 +344,319 @@ export default function SetPanel({
         )}
       </div>
       <div
-        role="tablist"
         style={{
           display: 'grid',
-          gap: 4,
-          gridTemplateColumns: `repeat(${TABS.length}, 1fr)`,
+          gap: 24,
+          // Recorta la línea divisoria del inventario que no corresponde
+          overflow: 'hidden',
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
         }}
       >
-        {TABS.map(({ id, label, icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            title={label}
-            aria-label={label}
-            aria-selected={tab === id}
-            aria-controls={`${prefix}-${id}`}
-            onClick={() => setTab(id)}
-            className="cursor-pointer hover:bg-zinc-700"
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            minWidth: 0,
+          }}
+        >
+          <div
+            role="tablist"
             style={{
-              ...tile,
-              background: tab === id ? '#3f3f46' : tile.background,
-              borderColor: tab === id ? '#f59e0b' : '#27272a',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: 44,
+              display: 'grid',
+              gap: 4,
+              gridTemplateColumns: `repeat(${TABS.length}, 1fr)`,
             }}
           >
-            <img src={wikiImage(icon)} alt="" />
-          </button>
-        ))}
-      </div>
-      <h3 style={heading}>{TABS.find(t => t.id === tab)!.label}</h3>
-      <TabPanel prefix={prefix} id="equipment" active={tab}>
-        <div
-          style={{
-            display: 'grid',
-            gap: 6,
-            gridTemplateColumns: 'repeat(3, 64px)',
-            justifyContent: 'center',
-            // Si no cabe la casilla de dardos, el equipo se corre a la derecha
-            paddingLeft: blowpipe ? 'max(0px, calc(344px - 100%))' : 0,
-          }}
-        >
-          {SLOTS.map((slot, index) => {
-            if (!slot) return <span key={index} />;
-            return (
-              <div key={slot} style={{ position: 'relative' }}>
-                <SlotTile
-                  item={loadout[slot]}
-                  name={`${slot} item`}
-                  placeholder={formatName(slot)}
-                  active={editing === slot}
-                  onClick={() => setEditing(editing === slot ? null : slot)}
-                  onRemove={() => unequip(slot)}
-                />
-                {/* Flota a la izquierda para no descentrar el equipo */}
-                {slot === 'weapon' && blowpipe && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      right: '100%',
-                      marginRight: 6,
-                    }}
-                  >
-                    <SlotTile
-                      item={dart}
-                      name="darts"
-                      placeholder="Ammo"
-                      active={editing === 'dart'}
-                      onClick={() =>
-                        setEditing(editing === 'dart' ? null : 'dart')
-                      }
-                      onRemove={() => setDartName('')}
-                    />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {ammoWarning && <Warning text={ammoWarning} />}
-
-        {editing && (
-          <SearchList
-            key={editing}
-            label={
-              editing === 'dart' ? 'Search darts' : `Search ${editing} items`
-            }
-            options={itemOptions}
-            autoFocus
-            onPick={key => {
-              const item = data.items.find(i => String(i.id) === key);
-              if (!item) return;
-              if (editing !== 'dart') return equip(item);
-              setDartName(item.name);
-              setEditing(null);
-            }}
-          />
-        )}
-      </TabPanel>
-      <TabPanel prefix={prefix} id="player" active={tab}>
-        <LevelLoader
-          rsn={set.rsn}
-          onRsn={setRsn}
-          autoLoad={autoLoad}
-          onLoad={setLevels}
-        />
-        <div
-          style={{
-            display: 'grid',
-            gap: 8,
-            gridTemplateColumns: '1fr 1fr',
-          }}
-        >
-          {(Object.keys(levels) as (keyof Levels)[]).map(skill => (
-            <label
-              key={skill}
-              title={formatName(skill)}
-              style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-            >
-              <span
+            {TABS.map(({ id, label, icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                title={label}
+                aria-label={label}
+                aria-selected={tab === id}
+                aria-controls={`${prefix}-${id}`}
+                onClick={() => setTab(id)}
+                className="cursor-pointer hover:bg-zinc-700"
                 style={{
+                  ...tile,
+                  background: tab === id ? '#3f3f46' : tile.background,
+                  borderColor: tab === id ? '#f59e0b' : '#27272a',
                   display: 'flex',
+                  alignItems: 'center',
                   justifyContent: 'center',
-                  flexShrink: 0,
-                  width: 26,
+                  height: 44,
                 }}
               >
-                <img
-                  src={wikiImage(`${formatName(skill)} icon.png`)}
-                  alt={formatName(skill)}
-                />
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={99}
-                value={levels[skill]}
-                onFocus={e => e.target.select()}
-                onChange={e =>
-                  setLevels(current => ({
-                    ...current,
-                    [skill]: Math.min(99, Math.max(1, Number(e.target.value))),
-                  }))
-                }
-                className={field}
-                style={{ width: '100%', minWidth: 0 }}
-              />
-            </label>
-          ))}
-        </div>
-      </TabPanel>
-      <TabPanel prefix={prefix} id="prayer" active={tab}>
-        <BoostGrid
-          items={PRAYER_ITEMS}
-          active={prayers}
-          kind={kind}
-          onToggle={name => setPrayers(togglePrayer(prayers, name))}
-        />
-      </TabPanel>
-      <TabPanel prefix={prefix} id="potions" active={tab}>
-        <BoostGrid
-          items={POTION_ITEMS}
-          active={potions}
-          kind={kind}
-          onToggle={name => setPotions(togglePotion(potions, name))}
-        />
-      </TabPanel>
-      <TabPanel prefix={prefix} id="style" active={tab}>
-        <p className="text-xs text-zinc-500" style={{ textAlign: 'center' }}>
-          {loadout.weapon
-            ? `${loadout.weapon.name} · ${loadout.weapon.category}`
-            : 'Unarmed'}
-        </p>
-        <StyleGrid
-          styles={styles}
-          active={style}
-          onSelect={picked => {
-            setStyleId(styleKey(picked));
-            setPickingSpell(picked.stance === 'Spell');
-          }}
-        />
-        {style.stance === 'Spell' &&
-          (pickingSpell ? (
-            <SpellPicker
-              spells={data.spells}
-              selected={spell}
-              onPick={name => {
-                setSpellName(name);
-                setPickingSpell(false);
+                <img src={wikiImage(icon)} alt="" />
+              </button>
+            ))}
+          </div>
+          <h3 style={heading}>{TABS.find(t => t.id === tab)!.label}</h3>
+          <TabPanel prefix={prefix} id="equipment" active={tab}>
+            <div
+              style={{
+                display: 'grid',
+                gap: 6,
+                gridTemplateColumns: 'repeat(3, 64px)',
+                justifyContent: 'center',
+                // Si no cabe la casilla de dardos, el equipo se corre a la derecha
+                paddingLeft: blowpipe ? 'max(0px, calc(344px - 100%))' : 0,
               }}
             >
+              {SLOTS.map((slot, index) => {
+                if (!slot) return <span key={index} />;
+                return (
+                  <div key={slot} style={{ position: 'relative' }}>
+                    <SlotTile
+                      item={loadout[slot]}
+                      name={`${slot} item`}
+                      placeholder={formatName(slot)}
+                      active={editing === slot}
+                      onClick={() => setEditing(editing === slot ? null : slot)}
+                      onRemove={() => unequip(slot)}
+                    />
+                    {/* Flota a la izquierda para no descentrar el equipo */}
+                    {slot === 'weapon' && blowpipe && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          right: '100%',
+                          marginRight: 6,
+                        }}
+                      >
+                        <SlotTile
+                          item={dart}
+                          name="darts"
+                          placeholder="Ammo"
+                          active={editing === 'dart'}
+                          onClick={() =>
+                            setEditing(editing === 'dart' ? null : 'dart')
+                          }
+                          onRemove={() => setDartName('')}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {ammoWarning && <Warning text={ammoWarning} />}
+
+            {editing && (
+              <SearchList
+                key={editing}
+                label={
+                  editing === 'dart'
+                    ? 'Search darts'
+                    : `Search ${editing} items`
+                }
+                options={itemOptions}
+                autoFocus
+                onPick={key => {
+                  const item = data.items.find(i => String(i.id) === key);
+                  if (!item) return;
+                  if (editing !== 'dart') return equip(item);
+                  setDartName(item.name);
+                  setEditing(null);
+                }}
+              />
+            )}
+          </TabPanel>
+          <TabPanel prefix={prefix} id="player" active={tab}>
+            <LevelLoader
+              rsn={set.rsn}
+              onRsn={setRsn}
+              autoLoad={autoLoad}
+              onLoad={setLevels}
+            />
+            <div
+              style={{
+                display: 'grid',
+                gap: 8,
+                gridTemplateColumns: '1fr 1fr',
+              }}
+            >
+              {(Object.keys(levels) as (keyof Levels)[]).map(skill => (
+                <label
+                  key={skill}
+                  title={formatName(skill)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+                >
+                  <span
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      width: 26,
+                    }}
+                  >
+                    <img
+                      src={wikiImage(`${formatName(skill)} icon.png`)}
+                      alt={formatName(skill)}
+                    />
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={levels[skill]}
+                    onFocus={e => e.target.select()}
+                    onChange={e =>
+                      setLevels(current => ({
+                        ...current,
+                        [skill]: Math.min(
+                          99,
+                          Math.max(1, Number(e.target.value))
+                        ),
+                      }))
+                    }
+                    className={field}
+                    style={{ width: '100%', minWidth: 0 }}
+                  />
+                </label>
+              ))}
+            </div>
+          </TabPanel>
+          <TabPanel prefix={prefix} id="prayer" active={tab}>
+            <BoostGrid
+              items={PRAYER_ITEMS}
+              active={prayers}
+              kind={kind}
+              onToggle={name => setPrayers(togglePrayer(prayers, name))}
+            />
+          </TabPanel>
+          <TabPanel prefix={prefix} id="potions" active={tab}>
+            <BoostGrid
+              items={POTION_ITEMS}
+              active={potions}
+              kind={kind}
+              onToggle={name => setPotions(togglePotion(potions, name))}
+            />
+          </TabPanel>
+          <TabPanel prefix={prefix} id="style" active={tab}>
+            <p
+              className="text-xs text-zinc-500"
+              style={{ textAlign: 'center' }}
+            >
+              {loadout.weapon
+                ? `${loadout.weapon.name} · ${loadout.weapon.category}`
+                : 'Unarmed'}
+            </p>
+            <StyleGrid
+              styles={styles}
+              active={style}
+              onSelect={picked => {
+                setStyleId(styleKey(picked));
+                setPickingSpell(picked.stance === 'Spell');
+              }}
+            />
+            {style.stance === 'Spell' &&
+              (pickingSpell ? (
+                <SpellPicker
+                  spells={data.spells}
+                  selected={spell}
+                  onPick={name => {
+                    setSpellName(name);
+                    setPickingSpell(false);
+                  }}
+                >
+                  <ThrallGrid
+                    active={thrallName}
+                    magicLevel={levels.magic}
+                    onToggle={toggleThrall}
+                  />
+                </SpellPicker>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPickingSpell(true)}
+                  className="cursor-pointer text-sm text-white hover:bg-zinc-800"
+                  style={{
+                    ...tile,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 12px',
+                  }}
+                >
+                  {spell && (
+                    <img
+                      src={wikiImage(spell.image)}
+                      alt=""
+                      style={{ width: 24, height: 24, objectFit: 'contain' }}
+                    />
+                  )}
+                  <span style={{ flex: 1, textAlign: 'left' }}>
+                    {spellName}
+                  </span>
+                  <span className="text-xs text-zinc-500">Change</span>
+                </button>
+              ))}
+            {!spellListOpen && (
+              <button
+                type="button"
+                aria-expanded={pickingThrall}
+                onClick={() => setPickingThrall(!pickingThrall)}
+                className="cursor-pointer text-sm text-white hover:bg-zinc-800"
+                style={{
+                  ...tile,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 12px',
+                }}
+              >
+                {thrall && (
+                  <img
+                    src={wikiImage(`${thrall.name}.png`)}
+                    alt=""
+                    style={{ width: 24, height: 24, objectFit: 'contain' }}
+                  />
+                )}
+                <span style={{ flex: 1, textAlign: 'left' }}>
+                  {thrall ? thrall.name.replace('Resurrect ', '') : 'No'} thrall
+                </span>
+                <span className="text-xs text-zinc-500">Change</span>
+              </button>
+            )}
+            {!spellListOpen && pickingThrall && (
               <ThrallGrid
                 active={thrallName}
                 magicLevel={levels.magic}
-                onToggle={toggleThrall}
-              />
-            </SpellPicker>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setPickingSpell(true)}
-              className="cursor-pointer text-sm text-white hover:bg-zinc-800"
-              style={{
-                ...tile,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '8px 12px',
-              }}
-            >
-              {spell && (
-                <img
-                  src={wikiImage(spell.image)}
-                  alt=""
-                  style={{ width: 24, height: 24, objectFit: 'contain' }}
-                />
-              )}
-              <span style={{ flex: 1, textAlign: 'left' }}>{spellName}</span>
-              <span className="text-xs text-zinc-500">Change</span>
-            </button>
-          ))}
-        {!spellListOpen && (
-          <button
-            type="button"
-            aria-expanded={pickingThrall}
-            onClick={() => setPickingThrall(!pickingThrall)}
-            className="cursor-pointer text-sm text-white hover:bg-zinc-800"
-            style={{
-              ...tile,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 12px',
-            }}
-          >
-            {thrall && (
-              <img
-                src={wikiImage(`${thrall.name}.png`)}
-                alt=""
-                style={{ width: 24, height: 24, objectFit: 'contain' }}
+                onToggle={name => {
+                  toggleThrall(name);
+                  setPickingThrall(false);
+                }}
               />
             )}
-            <span style={{ flex: 1, textAlign: 'left' }}>
-              {thrall ? thrall.name.replace('Resurrect ', '') : 'No'} thrall
-            </span>
-            <span className="text-xs text-zinc-500">Change</span>
-          </button>
-        )}
-        {!spellListOpen && pickingThrall && (
-          <ThrallGrid
-            active={thrallName}
-            magicLevel={levels.magic}
-            onToggle={name => {
-              toggleThrall(name);
-              setPickingThrall(false);
-            }}
-          />
-        )}
-        {thrall &&
-          style.stance === 'Spell' &&
-          spell?.spellbook !== 'arceuus' && (
-            <p
-              className="text-xs text-amber-500"
-              style={{ textAlign: 'center' }}
-            >
-              Thralls need the Arceuus spellbook, so you can&apos;t autocast{' '}
-              {spellName} with one.
-            </p>
-          )}
-      </TabPanel>
-      <TabPanel prefix={prefix} id="specs" active={tab}>
-        <SpecPanel
-          items={data.items}
-          steps={specs}
-          onChange={setSpecs}
-          monster={monster}
-          drained={drained}
-        />
-      </TabPanel>
+            {thrall &&
+              style.stance === 'Spell' &&
+              spell?.spellbook !== 'arceuus' && (
+                <p
+                  className="text-xs text-amber-500"
+                  style={{ textAlign: 'center' }}
+                >
+                  Thralls need the Arceuus spellbook, so you can&apos;t autocast{' '}
+                  {spellName} with one.
+                </p>
+              )}
+          </TabPanel>
+          <TabPanel prefix={prefix} id="specs" active={tab}>
+            <SpecPanel
+              items={data.items}
+              steps={specs}
+              onChange={setSpecs}
+              monster={monster}
+              drained={drained}
+            />
+          </TabPanel>
+        </div>
+        {children}
+      </div>
     </section>
   );
 }

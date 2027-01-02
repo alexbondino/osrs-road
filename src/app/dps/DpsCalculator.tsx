@@ -34,11 +34,14 @@ export default function DpsCalculator({
   saved,
   toolbar,
   fixedMonster = false,
+  setupName,
 }: {
   // Setup guardado con el que parte
   saved?: SetupData;
   toolbar?: (pack: () => SetupData, monster: Monster | null) => ReactNode;
   fixedMonster?: boolean;
+  // Con este nombre se exporta a RuneLite
+  setupName?: string;
 }) {
   const [data, setData] = useState<GameData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -135,21 +138,25 @@ export default function DpsCalculator({
         }}
       >
         {sets.map((set, index) => (
-          <div key={set.id} className="flex min-w-0 flex-col gap-4">
-            <SetPanel
-              set={set}
-              title={sets.length > 1 ? `Set ${index + 1}` : 'Your set'}
-              data={data}
-              monster={monster}
-              autoLoad={!saved && set.id === 1}
-              onChange={updateSet}
-              onClone={sets.length < MAX_SETS ? () => clone(index) : undefined}
-              onRemove={
-                sets.length > 1
-                  ? () => setSets(all => all.filter(s => s.id !== set.id))
-                  : undefined
-              }
-            />
+          <SetPanel
+            key={set.id}
+            set={set}
+            title={sets.length > 1 ? `Set ${index + 1}` : 'Your set'}
+            exportName={
+              (setupName?.trim() || monster?.name || 'My Setup') +
+              (sets.length > 1 ? ` ${index + 1}` : '')
+            }
+            data={data}
+            monster={monster}
+            autoLoad={!saved && set.id === 1}
+            onChange={updateSet}
+            onClone={sets.length < MAX_SETS ? () => clone(index) : undefined}
+            onRemove={
+              sets.length > 1
+                ? () => setSets(all => all.filter(s => s.id !== set.id))
+                : undefined
+            }
+          >
             <Inventory
               items={set.inventory}
               // En la vista de un setup el inventario solo se mira
@@ -162,7 +169,7 @@ export default function DpsCalculator({
                       }))
               }
             />
-          </div>
+          </SetPanel>
         ))}
       </div>
     </div>
