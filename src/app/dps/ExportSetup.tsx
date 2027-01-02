@@ -83,8 +83,8 @@ export default function ExportSetup({
       <IconButton
         label={
           empty
-            ? 'Inventory Setups import: add gear or items first'
-            : 'Copy Inventory Setups import (RuneLite)'
+            ? 'Export: add gear or items first'
+            : 'Export: copy this set for Inventory Setups (RuneLite)'
         }
         tooltip
         path={copied ? CHECK_ICON : EXPORT_ICON}

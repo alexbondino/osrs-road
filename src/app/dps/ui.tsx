@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+
 export const panel = {
   background: '#0f0f11',
   border: '1px solid #27272a',
@@ -56,6 +60,7 @@ export function IconButton({
   // Muestra el texto al instante, sin esperar el del navegador
   tooltip?: boolean;
 }) {
+  const [shown, setShown] = useState(false);
   const button = (
     <button
       type="button"
@@ -83,15 +88,39 @@ export function IconButton({
   );
   if (!tooltip) return button;
 
+  // Con estado y estilos en línea: no depende de clases nuevas de Tailwind
   return (
-    <span className="group relative flex">
+    <span
+      // Eventos de puntero: también llegan con el botón deshabilitado
+      onPointerEnter={() => setShown(true)}
+      onPointerLeave={() => setShown(false)}
+      onFocus={e => setShown(e.target.matches(':focus-visible'))}
+      onBlur={() => setShown(false)}
+      style={{ position: 'relative', display: 'flex' }}
+    >
       {button}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute right-0 bottom-full z-10 mb-1 hidden rounded-md border border-zinc-600 bg-zinc-800 px-2 py-1 text-xs whitespace-nowrap text-white group-focus-within:block group-hover:block"
-      >
-        {label}
-      </span>
+      {shown && (
+        <span
+          aria-hidden
+          style={{
+            position: 'absolute',
+            right: 0,
+            bottom: '100%',
+            marginBottom: 6,
+            zIndex: 10,
+            padding: '4px 8px',
+            border: '1px solid #52525b',
+            borderRadius: 6,
+            background: '#27272a',
+            color: '#fff',
+            fontSize: 12,
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+          }}
+        >
+          {label}
+        </span>
+      )}
     </span>
   );
 }

@@ -70,7 +70,7 @@ export default function ImportSetup({
   return (
     <>
       <IconButton
-        label="Import from Inventory Setups (RuneLite)"
+        label="Import: paste a setup from Inventory Setups (RuneLite)"
         tooltip
         path={IMPORT_ICON}
         onClick={() => {
