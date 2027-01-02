@@ -1,4 +1,4 @@
-// Server-safe: sin 'use client'. Setups guardados de la DPS Calculator
+// Server-safe: sin 'use client'. Setups guardados de Gear Setups
 import type { SetupData } from '@/lib/dps/saved';
 import { supabase } from '@/lib/supabase';
 

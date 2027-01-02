@@ -14,7 +14,7 @@ type ModalTab = 'signin' | 'signup';
 
 const SECTIONS = [
   { href: '/', label: 'Roadmap' },
-  { href: '/dps', label: 'DPS Calculator (beta)' },
+  { href: '/dps', label: 'Gear Setups (beta)' },
 ];
 const ROADMAP_PATHS = /^\/($|home|roadmap|view_roadmap|create_roadmap)/;
 

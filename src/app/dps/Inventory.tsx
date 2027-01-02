@@ -148,7 +148,6 @@ export default function Inventory({
   // Casilla de runa que se está eligiendo
   const [picking, setPicking] = useState<number | null>(null);
   const count = items.filter(Boolean).length;
-  if (!onChange && !count) return null;
 
   // Como en el juego, solo se puede llevar un rune pouch
   const pouchAt = items.findIndex(item => item && pouchSize(item.name));
